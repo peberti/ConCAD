@@ -18,6 +18,7 @@ const CString CConCadRegistry::M_INSTALLED = "Installed";
 const CString CConCadRegistry::M_SPAGESIZE = "PageSize";
 const CString CConCadRegistry::M_SPRINTSCALE = "PrintScaleFactor";
 const CString CConCadRegistry::M_SPRINTBANDW = "PrintBandW";
+const CString CConCadRegistry::M_SCONSATTHEME = "ConsatTheme";
 const CString CConCadRegistry::M_SMDIMAXIMIZE = "MdiMaximize";
 const CString CConCadRegistry::M_SMAXIMIZE = "Maximize";
 const CString CConCadRegistry::M_SLIBRARIES = "Libraries";
@@ -292,6 +293,12 @@ bool CConCadRegistry::GetPrintBandW()
 	return bReturn;
 }
 //-------------------------------------------------------------------------
+//-- Returns true for the Consat design-system theme (default)
+bool CConCadRegistry::GetConsatTheme()
+{
+	return super::GetBool(M_SCONSATTHEME, true);
+}
+//-------------------------------------------------------------------------
 //-- Returns MDI child window state
 bool CConCadRegistry::GetMDIMaximize()
 {
@@ -391,6 +398,12 @@ void CConCadRegistry::SetPrintScale(double nPrintScale)
 void CConCadRegistry::SetPrintBandW(bool bPrintBandW)
 {
 	CConCadRegistry::Set(M_SPRINTBANDW, bPrintBandW);
+}
+//-------------------------------------------------------------------------
+//-- Changes the application theme
+void CConCadRegistry::SetConsatTheme(bool bConsat)
+{
+	CConCadRegistry::Set(M_SCONSATTHEME, bConsat);
 }
 //-------------------------------------------------------------------------
 //-- Changes MDI child window state

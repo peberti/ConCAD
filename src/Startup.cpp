@@ -23,8 +23,9 @@
 #include "revision.h"
 #include "ImagePng.h"
 
-// The splash picture, a PNG resource (IDB_SPLASH = res/splash.png, exported
-// from res/splash.svg).  NULL if it cannot be loaded.
+// The splash, a PNG resource (IDB_SPLASH = res/splash.png, exported from
+// res/splash.svg; Consat design system "Splash - web applications").  NULL
+// if it cannot be loaded.
 static CImagePNG* LoadSplashImage(CSize& size)
 {
 	HINSTANCE hInst = AfxGetResourceHandle();
@@ -49,7 +50,7 @@ static CImagePNG* LoadSplashImage(CSize& size)
 // The constructor (which loads the picture)
 CDlgStartUpWindow::CDlgStartUpWindow(CWnd *Parent)
 {
-	theSize = CSize(618, 246);
+	theSize = CSize(520, 325);
 	m_pImage = LoadSplashImage(theSize);
 
 	// Centre it on the monitor ConCAD opens on: the main window is not at
@@ -73,14 +74,24 @@ CDlgStartUpWindow::CDlgStartUpWindow(CWnd *Parent)
 	CPoint Centre = CPoint(pRect.left + pRect.Width() / 2 - theSize.cx / 2, pRect.top + pRect.Height() / 2 - theSize.cy / 2);
 	CRect ClientRect = CRect(Centre.x, Centre.y, Centre.x + theSize.cx, Centre.y + theSize.cy);
 
-	// Create our own Window's class for this window
-	CString theClass = AfxRegisterWndClass(0);
+	// Create our own Window's class for this window; the shadow lifts the
+	// card off the desktop
+	CString theClass = AfxRegisterWndClass(CS_DROPSHADOW);
 
 	// Now create the window
-	CreateEx(0, theClass, _T("ConCAD"), WS_POPUP | WS_VISIBLE, ClientRect.left, ClientRect.top, ClientRect.Width(), ClientRect.Height(), Parent->m_hWnd, NULL);
+	CreateEx(0, theClass, _T("ConCAD"), WS_POPUP, ClientRect.left, ClientRect.top, ClientRect.Width(), ClientRect.Height(), Parent->m_hWnd, NULL);
+
+	// 10 px rounded corners (the splash's radius); the window owns the region
+	HRGN hRgn = ::CreateRoundRectRgn(0, 0, theSize.cx + 1, theSize.cy + 1, 20, 20);
+	SetWindowRgn(hRgn, FALSE);
+	ShowWindow(SW_SHOWNA);
 
 	// Set a timer to destroy this window in TIME_OUT miliseconds time
 	timerID = (int) SetTimer(1, TIME_OUT, NULL);
+
+	// ... and fill the progress bar over that time
+	m_start = ::GetTickCount();
+	m_animTimer = (int) SetTimer(2, 30, NULL);
 }
 
 // The destructor
@@ -95,43 +106,84 @@ BEGIN_MESSAGE_MAP( CDlgStartUpWindow, CWnd )
 	ON_WM_DESTROY()
 END_MESSAGE_MAP()
 
-// The picture, then the version where the hidden "Version" layer of
-// res/splash.svg has it (x 207, baseline 139, Segoe UI 18 px, #EEEEEE)
+// The progress track in res/splash.svg: 240 x 5 px, centred, y 271
+CRect CDlgStartUpWindow::BarRect() const
+{
+	const int left = (theSize.cx - 240) / 2;
+	return CRect(left, 271, left + 240, 276);
+}
+
+// The picture, the progress fill (product-indigo #4B3C99 -> #6457A7, the
+// lighter end of the family, like Fleet Studio's volt -> atom) and the
+// version, small in the bottom-right corner.  Drawn off-screen so the
+// animation does not flicker.
 void CDlgStartUpWindow::OnPaint()
 {
-	CPaintDC dc(this);
+	CPaintDC paintDC(this);
 	CRect rect;
 	GetClientRect(rect);
 
+	CDC dc;
+	dc.CreateCompatibleDC(&paintDC);
+	CBitmap bitmap;
+	bitmap.CreateCompatibleBitmap(&paintDC, rect.Width(), rect.Height());
+	CBitmap* oldBitmap = dc.SelectObject(&bitmap);
+
+	dc.FillSolidRect(rect, RGB(0xE9, 0xEB, 0xEE)); // surface-splash
 	if (m_pImage != NULL)
 	{
 		m_pImage->Paint(dc, rect, 0);
 	}
-	else
+
+	// Progress fill, rounded like the track
+	const CRect bar = BarRect();
+	const double done = min(1.0, (::GetTickCount() - m_start) / (double) TIME_OUT);
+	const int width = (int) (bar.Width() * done + 0.5);
+	if (width > 0)
 	{
-		CBrush bg(RGB(0x01, 0x69, 0x84));
-		dc.FillRect(rect, &bg);
+		CRgn clip;
+		clip.CreateRoundRectRgn(bar.left, bar.top, bar.left + width + 1, bar.bottom + 1, 5, 5);
+		dc.SelectClipRgn(&clip);
+		const COLORREF from = RGB(0x4B, 0x3C, 0x99), to = RGB(0x64, 0x57, 0xA7);
+		for (int x = 0; x < width; x++)
+		{
+			const double t = width > 1 ? x / (double) (width - 1) : 0.0;
+			dc.FillSolidRect(bar.left + x, bar.top, 1, bar.Height(), RGB(
+				GetRValue(from) + (int) ((GetRValue(to) - GetRValue(from)) * t),
+				GetGValue(from) + (int) ((GetGValue(to) - GetGValue(from)) * t),
+				GetBValue(from) + (int) ((GetBValue(to) - GetBValue(from)) * t)));
+		}
+		dc.SelectClipRgn(NULL);
 	}
 
+	// Version, Gray-500 like the loading label
 	CFont font;
-	font.CreateFont(-18, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+	font.CreateFont(-10, 0, 0, 0, FW_MEDIUM, FALSE, FALSE, FALSE,
 		ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
 		CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, _T("Segoe UI"));
 	CFont* oldFont = dc.SelectObject(&font);
 	dc.SetBkMode(TRANSPARENT);
-	dc.SetTextColor(RGB(0xEE, 0xEE, 0xEE));
-	dc.SetTextAlign(TA_LEFT | TA_BASELINE);
-
+	dc.SetTextColor(RGB(0x7D, 0x81, 0x88));
+	dc.SetTextAlign(TA_RIGHT | TA_BASELINE);
 	CString version;
-	version.Format(_T("Version %s  (%s)"), (LPCTSTR) CConCadApp::GetVersion(), (LPCTSTR) CConCadApp::GetReleaseType());
-	dc.TextOut(207, 139, version);
-
+	version.Format(_T("v %s  %s"), (LPCTSTR) CConCadApp::GetVersion(), (LPCTSTR) CConCadApp::GetReleaseType());
+	dc.TextOut(rect.right - 24, rect.bottom - 22, version);
 	dc.SelectObject(oldFont);
+
+	paintDC.BitBlt(0, 0, rect.Width(), rect.Height(), &dc, 0, 0, SRCCOPY);
+	dc.SelectObject(oldBitmap);
 }
 
 // When this is called destroy the window
 void CDlgStartUpWindow::OnTimer(UINT t)
 {
+	if (t == (UINT) m_animTimer)
+	{
+		InvalidateRect(BarRect(), FALSE);
+		return;
+	}
+	KillTimer(m_animTimer);
+
 	// Get rid of the timer
 	KillTimer(timerID);
 

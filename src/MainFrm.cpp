@@ -18,6 +18,7 @@
 #include "NewTypes.h"
 #include "AutoSave.h"
 #include "ShortcutsDlg.h"
+#include "ConsatTheme.h"
 
 #include <dde.h>
 
@@ -47,6 +48,8 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_COMMAND(ID_RESIZE, OnResize)
 	ON_COMMAND(ID_OPTIONS_TOOLBARS_SYMBOL, OnOptionsToolbarsSymbol)
 	ON_UPDATE_COMMAND_UI(ID_OPTIONS_TOOLBARS_SYMBOL, OnUpdateOptionsToolbarsSymbol)
+	ON_COMMAND(IDM_VIEW_CONSATTHEME, OnViewConsatTheme)
+	ON_UPDATE_COMMAND_UI(IDM_VIEW_CONSATTHEME, OnUpdateViewConsatTheme)
 //	ON_MESSAGE(WM_DDE_EXECUTE, OnDDEExecute)
 	ON_REGISTERED_MESSAGE(AFX_WM_RESETTOOLBAR, OnToolbarReset)
 	//}}AFX_MSG_MAP
@@ -75,14 +78,24 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 {
 	if (CMDIFrameWndEx::OnCreate(lpCreateStruct) == -1) return -1;
 
-	// enable Office XP look:
-	CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerVS2005));
+	// Consat design-system chrome, or the classic VS2005 look (View -> Consat Theme)
+	CConsatTheme::ApplyVisualManager();
 
 	//const CRect r(10, 10, 10, 10);
 	const CRect r(1, 1, 1, 1);
 
 	const DWORD dwCtrlStyle = TBSTYLE_FLAT | TBSTYLE_TOOLTIPS | CBRS_SIZE_DYNAMIC;
 	DWORD dwStyle = WS_CHILD | WS_VISIBLE | CBRS_GRIPPER | CBRS_HIDE_INPLACE | CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC;
+
+	// MFC menu bar, so the theme can draw it (Ocean bar in the Consat theme)
+	CMFCMenuBar::SetRecentlyUsedMenus(FALSE);
+	if (!m_wndMenuBar.Create(this))
+	{
+		TRACE0("Failed to create menu bar\n");
+		return -1; // fail to create
+	}
+	m_wndMenuBar.SetPaneStyle(m_wndMenuBar.GetPaneStyle() | CBRS_SIZE_DYNAMIC | CBRS_TOOLTIPS | CBRS_FLYBY);
+	CMFCPopupMenu::SetForceMenuFocus(FALSE);
 	
 	if (!m_wndGetFindBox.Create(_T("Find Symbol"), this, TRUE, MAKEINTRESOURCE(CDlgGetFindBox::IDD),
 		WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | CBRS_LEFT | CBRS_FLOAT_MULTI, CDlgGetFindBox::IDD))
@@ -154,6 +167,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	EnableDocking(CBRS_ALIGN_ANY);
 	EnableAutoHidePanes(CBRS_ALIGN_ANY);
 
+	m_wndMenuBar.EnableDocking(CBRS_ALIGN_ANY);
 	m_wndToolBar.EnableDocking(CBRS_ALIGN_ANY);
 	m_wndToolBarDraw.EnableDocking(CBRS_ALIGN_ANY);
 	m_wndToolBarAnnotate.EnableDocking(CBRS_ALIGN_ANY);
@@ -163,6 +177,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	m_wndGetFindBox.EnableDocking(CBRS_ALIGN_LEFT | CBRS_ALIGN_RIGHT);
 	
 	// This will show the toolbars in the proper order
+	DockPane(&m_wndMenuBar);
 	DockPane(&m_wndPositionBox);
 	DockPaneLeftOf(&m_wndToolBarDrawGroup, &m_wndPositionBox);
 	DockPaneLeftOf(&m_wndToolBarAnnotate, &m_wndToolBarDrawGroup);
@@ -255,18 +270,23 @@ void CMainFrame::OnMove(int x, int y)
 
 	CPoint deltaright(m_oldRect.right - newRect.right, m_oldRect.top - newRect.top);
 
-	// Move tool window
+	// Move tool window.  WM_MOVE can arrive while the frame is still being
+	// created (the MFC menu bar removes the Windows menu), before the tool
+	// window exists.
 	CRect currentRect;
-	g_EditToolBar.GetWindowRect(currentRect);
-	currentRect -= deltaright;
-	g_EditToolBar.MoveWindow(currentRect);
+	if (g_EditToolBar.GetSafeHwnd() != NULL)
+	{
+		g_EditToolBar.GetWindowRect(currentRect);
+		currentRect -= deltaright;
+		g_EditToolBar.MoveWindow(currentRect);
+	}
 
 	// Make sure we are not minimizing or restoring
 	CPoint deltaleft(m_oldRect.left - newRect.left, m_oldRect.top - newRect.top);
 	if (abs(deltaleft.x) + abs(deltaleft.y) < 50000)
 	{
 		// Move floating symbols window too
-		if (m_wndGetFindBox.IsVisible() && m_wndGetFindBox.IsFloating())
+		if (m_wndGetFindBox.GetSafeHwnd() != NULL && m_wndGetFindBox.IsVisible() && m_wndGetFindBox.IsFloating())
 		{
 			m_wndGetFindBox.GetParent()->GetWindowRect(currentRect);
 			currentRect -= deltaleft;
@@ -353,6 +373,18 @@ void CMainFrame::OnOptionsToolbarsSymbol()
 void CMainFrame::OnUpdateOptionsToolbarsSymbol(CCmdUI* pCmdUI)
 {
 	pCmdUI->SetCheck(m_wndGetFindBox.IsWindowVisible());
+}
+
+//-------------------------------------------------------------------------
+//-- View -> Consat Theme: toggle the Consat design-system look
+void CMainFrame::OnViewConsatTheme()
+{
+	CConsatTheme::SetConsat(!CConsatTheme::IsConsat());
+}
+
+void CMainFrame::OnUpdateViewConsatTheme(CCmdUI* pCmdUI)
+{
+	pCmdUI->SetCheck(CConsatTheme::IsConsat());
 }
 
 

@@ -662,6 +662,15 @@
 #define IDC_TBSVG_USE_BUILTIN           40016
 #define IDC_TBSVG_LIST                  40017
 #define ID_CONTEXT_COPY_TO              65535
+#define IDM_VIEW_CONSATTHEME            32933
+#define IDM_FILE_SAVEASTEMPLATE         32934
+#define IDM_FILE_NEWFROMTEMPLATE        32935
+#define IDD_START                       1550
+#define IDC_START_NEW                   40441
+#define IDC_START_TEMPLATE              40442
+#define IDC_START_BROWSE                40443
+#define IDC_START_RECENT                40444
+#define IDC_START_OPEN                  40445
 
 // Next default values for new objects
 // 
@@ -669,8 +678,8 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        201
-#define _APS_NEXT_COMMAND_VALUE         32933
-#define _APS_NEXT_CONTROL_VALUE         40441
+#define _APS_NEXT_COMMAND_VALUE         32936
+#define _APS_NEXT_CONTROL_VALUE         40446
 #define _APS_NEXT_SYMED_VALUE           114
 #endif
 #endif

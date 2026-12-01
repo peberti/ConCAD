@@ -1,200 +1,105 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ConCAD splash screen.  Edit in Inkscape, then File > Export > PNG,
-  Page, 618 x 246 px (96 dpi), to src/res/splash.png and rebuild.
+  ConCAD splash screen, Consat design system v1.5.0, "Splash - web
+  applications": 520 x 325 (16:10) card, 10 px radius (window region,
+  Startup.cpp), neutral surface-splash #E9EBEE, 96 px product icon (14 px
+  radius, ocean-tinted shadow), name 38 px bold #292929, tagline 14 px light
+  #595D63, "Loading..." 10 px #7D8188, 240 x 5 px progress track #E1E3E5,
+  black Consat Telematics wordmark 18 px high at 90 %, bottom centre.
+  Icon tile and bar accent: product-indigo #4B3C99 (internal products).
+  The progress fill and the version are drawn by CDlgStartUpWindow
+  (Startup.cpp), not here.  Inter is not installed on Windows, so the text
+  falls back to Segoe UI.
+
+  Export: Inkscape, File > Export > PNG, Page, 520 x 325 px (96 dpi), to
+  src/res/splash.png, and rebuild.
 -->
-<svg
-   width="618"
-   height="246"
-   version="1.1"
-   id="svg6"
-   sodipodi:docname="splash.svg"
-   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg">
-  <defs
-     id="defs6" />
-  <sodipodi:namedview
-     id="namedview6"
-     pagecolor="#ffffff"
-     bordercolor="#000000"
-     borderopacity="0.25"
-     inkscape:showpageshadow="2"
-     inkscape:pageopacity="0.0"
-     inkscape:pagecheckerboard="0"
-     inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="1.47411"
-     inkscape:cx="220.47201"
-     inkscape:cy="87.17124"
-     inkscape:window-width="1920"
-     inkscape:window-height="1129"
-     inkscape:window-x="-8"
-     inkscape:window-y="152"
-     inkscape:window-maximized="1"
-     inkscape:current-layer="svg6" />
-  <rect
-     width="618"
-     height="246"
-     fill="#94FFF7"
-     id="rect1"
-     style="fill:#016984;fill-opacity:1" />
-  <rect
-     y="202"
-     width="618"
-     height="44"
-     fill="#016984"
-     id="rect2"
-     style="fill:#94fff7;fill-opacity:1" />
-  <rect
-     y="198"
-     width="618"
-     height="4"
-     fill="#EEEEEE"
-     id="rect3" />
-  <rect
-     x="1"
-     y="1"
-     width="616"
-     height="244"
-     fill="none"
-     stroke="#014D61"
-     stroke-width="2"
-     id="rect4" />
-  <text
-     x="204"
-     y="101"
-     font-family="Arial"
-     font-weight="bold"
-     font-size="64"
-     fill="#016984"
-     id="text4"
-     style="fill:#eeeeee;fill-opacity:1">ConCAD</text>
-  <!-- The version is drawn by ConCAD (src/Startup.cpp) at this position and
-       style; keep this layer hidden when exporting splash.png. -->
-  <g
-     inkscape:groupmode="layer"
-     id="layer-version"
-     inkscape:label="Version - drawn by ConCAD (keep hidden)"
-     style="display:none">
-  <text
-       x="207"
-       y="139"
-       font-family="Segoe UI"
-       font-size="18"
-       fill="#014D61"
-       id="text5"
-       style="fill:#eeeeee;fill-opacity:1">Version 0.1.718  (Test Release)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="325" viewBox="0 0 520 325">
+  <defs>
+    <linearGradient id="tile" x1="2" y1="2" x2="78" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#40347F"/>
+      <stop offset=".51" stop-color="#4B3C99"/>
+      <stop offset="1" stop-color="#6457A7"/>
+    </linearGradient>
+    <radialGradient id="tileShade" cx="40" cy="40" fx="40" fy="40" r="40" gradientTransform="translate(-6.07 47.33) rotate(-40) scale(1 .6)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#000" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tileClip"><rect width="80" height="80" rx="11.67" ry="11.67"/></clipPath>
+    <filter id="iconShadow" x="-60%" y="-40%" width="220%" height="240%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="b1"/>
+      <feOffset in="b1" dy="4" result="o1"/>
+      <feFlood flood-color="#093C4C" flood-opacity="0.10"/>
+      <feComposite in2="o1" operator="in" result="s1"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="b2"/>
+      <feOffset in="b2" dy="16" result="o2"/>
+      <feFlood flood-color="#093C4C" flood-opacity="0.18"/>
+      <feComposite in2="o2" operator="in" result="s2"/>
+      <feMerge><feMergeNode in="s2"/><feMergeNode in="s1"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Surface -->
+  <rect width="520" height="325" rx="10" ry="10" fill="#E9EBEE"/>
+
+  <!-- Product icon, 96 px: internal-product tile with a schematic glyph -->
+  <g transform="translate(212.0 48) scale(1.2)" filter="url(#iconShadow)">
+    <rect width="80" height="80" rx="11.67" ry="11.67" fill="url(#tile)"/>
+    <rect width="80" height="80" rx="11.67" ry="11.67" fill="url(#tileShade)"/>
+    <g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="15" cy="30" r="2.6"/>
+      <path d="M17.6 30 H25"/>
+      <rect x="25" y="25" width="18" height="10" rx="0.8"/>
+      <path d="M43 30 H66"/>
+      <path d="M56 30 V42"/>
+      <path d="M48 42 H64"/>
+      <path d="M51 46.5 H61"/>
+      <path d="M54 51 H58"/>
+    </g>
+    <circle cx="56" cy="30" r="3.2" fill="#fff"/>
+    <g clip-path="url(#tileClip)">
+      <rect x="0" y="64" width="80" height="16" fill="#000" fill-opacity=".38"/>
+      <rect x="0" y="64" width="80" height=".8" fill="#fff" fill-opacity=".28"/>
+      <text x="40" y="74.9" text-anchor="middle" font-family="Figtree, Inter, 'Segoe UI', Arial, sans-serif" font-size="7.6" font-weight="700" letter-spacing=".3" fill="#fff">Internal</text>
+    </g>
   </g>
-  <path
-     id="path1"
-     style="display:inline;fill:#90d789;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     d="m 85.91813,127.46287 c -4e-6,-9.24595 -7.667006,-15.28955 -17.12473,-15.28955 -9.457726,0 -17.124728,6.0436 -17.124731,15.28955 H 38.29626 c -1.916583,0.003 -3.459541,-1.50841 -3.459541,-3.38209 v -8.061 l 2.574702,0.0613 V 74.853208 l -6.638303,0.01981 -0.01659,5.387841 c 0,0 -1.049472,4.08553 -4.379002,3.99871 -3.329533,-0.08679 -4.379006,-3.998708 -4.379006,-3.998708 l -0.172739,-11.966437 2.975503,-2.825466 c 1.374797,-1.305481 4.702869,-5.255745 4.702869,-3.382075 h -4e-6 l 151.782971,1.12867 c 1.91655,0.01419 3.45956,1.508405 3.45956,3.382075 v 57.309522 c 0,1.87366 -1.54296,3.37976 -3.45956,3.38208 l -14.34615,0.17364 c 0,-9.24595 -7.667,-15.28955 -17.12472,-15.28955 -9.45773,0 -17.12473,6.0436 -17.12474,15.28955 z"
-     sodipodi:nodetypes="csccscccccsccssccssccscc" />
-  <path
-     id="path8"
-     style="fill:#eeeeee;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     d="m 38.06522,116.08114 v -9.21028 l 81.10146,-0.10878 8.47587,-9.638923 h 57.10413 v 9.223453 H 132.7017 l -9.84622,9.62575 H 84.299949 c -3.451346,-3.63302 -9.986502,-6.24198 -15.506155,-6.24198 -5.912442,0 -11.974768,2.14901 -15.435548,6.24198 z"
-     sodipodi:nodetypes="cccccccccscc" />
-  <g
-     id="g9"
-     transform="matrix(1.3075432,0,0,1.2782661,-21.360117,-158.48132)"
-     style="stroke-width:1.45881;stroke-dasharray:none">
-    <circle
-       style="display:inline;fill:#797b7a;fill-opacity:1;stroke:#000000;stroke-width:1.45881;stroke-dasharray:none"
-       id="path2-1"
-       cx="130.8614"
-       cy="223.37277"
-       r="10" />
-    <circle
-       style="display:inline;fill:#31485d;fill-opacity:1;stroke:#000000;stroke-width:1.45881;stroke-dasharray:none"
-       id="path7-2"
-       cx="130.8614"
-       cy="223.37277"
-       r="3.7417734" />
-  </g>
-  <rect
-     style="display:inline;fill:#b7e5f4;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     id="rect3-0"
-     width="18.346987"
-     height="23.436609"
-     x="100.58643"
-     y="68.97908"
-     rx="10"
-     ry="10" />
-  <rect
-     style="display:inline;fill:#b7e5f4;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     id="rect3-2"
-     width="18.346987"
-     height="23.436609"
-     x="125.79993"
-     y="68.97908"
-     rx="10"
-     ry="10" />
-  <rect
-     style="display:inline;fill:#b7e5f4;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     id="rect3-7"
-     width="18.346987"
-     height="23.436609"
-     x="151.01344"
-     y="68.97908"
-     rx="10"
-     ry="10" />
-  <rect
-     style="display:inline;fill:#b7e5f4;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     id="rect3-27"
-     width="18.346987"
-     height="23.436609"
-     x="75.372925"
-     y="68.97908"
-     rx="10"
-     ry="10" />
-  <rect
-     style="display:inline;fill:#b7e5f4;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     id="rect3-1"
-     width="18.606451"
-     height="32.652771"
-     x="50.159412"
-     y="68.97908"
-     rx="10"
-     ry="10" />
-  <path
-     id="rect3-11"
-     style="display:inline;fill:#b7e5f4;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     d="m 184.01319,92.415702 h -5.71396 c -1.91658,0 -3.45954,-1.508405 -3.45954,-3.382075 V 72.361176 c 0,-1.873669 1.54296,-3.382087 3.45954,-3.382087 h 5.71396"
-     sodipodi:nodetypes="cssssc" />
-  <rect
-     style="display:inline;fill:#b7e5f4;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     id="rect4-9"
-     width="8.1420717"
-     height="26.829988"
-     x="37.411423"
-     y="74.853203" />
-  <path
-     id="rect5"
-     style="display:inline;fill:#d12927;fill-opacity:1;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     d="m 178.54276,127.29027 v -23.60012 h 2.39817 v -3.38206 h 3.80575 v 23.6001 c 0,1.87367 -0.99057,3.38208 -2.22102,3.38208 z"
-     sodipodi:nodetypes="cccccscc" />
-  <path
-     style="display:inline;fill:none;stroke:#000000;stroke-width:1.88599;stroke-dasharray:none"
-     d="m 184.61537,110.70186 h -6.07261"
-     id="path5" />
-  <g
-     id="g10"
-     transform="matrix(1.3075432,0,0,1.2782661,-21.360117,-155.35497)"
-     style="stroke-width:1.45881;stroke-dasharray:none">
-    <circle
-       style="display:inline;fill:#797b7a;fill-opacity:1;stroke:#000000;stroke-width:1.45881;stroke-dasharray:none"
-       id="path2"
-       cx="68.895699"
-       cy="220.927"
-       r="10" />
-    <circle
-       style="display:inline;fill:#31485d;fill-opacity:1;stroke:#000000;stroke-width:1.45881;stroke-dasharray:none"
-       id="path7"
-       cx="68.895699"
-       cy="220.927"
-       r="3.7417734" />
-  </g>
+
+  <!-- Name, tagline, loading label -->
+  <text x="260.0" y="191" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.46" fill="#292929">ConCAD</text>
+  <text x="260.0" y="219" text-anchor="middle" font-family="Inter, 'Segoe UI Light', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="300" fill="#595D63">Schematic capture</text>
+  <text x="260.0" y="262" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="500" fill="#7D8188">Loading…</text>
+
+  <!-- Progress track (the fill is drawn by the program) -->
+  <rect x="140.0" y="271" width="240" height="5" rx="2.5" ry="2.5" fill="#E1E3E5"/>
+
+  <!-- Consat Telematics wordmark, black, 18 px, bottom centre -->
+  <svg x="237.19" y="289" width="45.61" height="18" viewBox="0 0 2248.48 887.33" opacity="0.9">
+<g>
+&#x9;<polygon points="1426.98,637.87 1452.9,637.87 1452.9,710.29 1462.67,710.29 1462.67,637.87 1488.59,637.87 1488.59,628.92 &#xA;&#x9;&#x9;1426.98,628.92 &#x9;"></polygon>
+&#x9;<path d="M1546.47,666.01c-2.17-4.81-5.23-8.55-9.18-11.22c-3.96-2.67-8.65-4.01-14.07-4.01c-5.58,0-10.52,1.29-14.82,3.89&#xA;&#x9;&#x9;c-4.3,2.59-7.67,6.18-10.11,10.75c-2.44,4.57-3.66,9.84-3.66,15.81s1.22,11.24,3.66,15.81c2.44,4.57,5.83,8.15,10.17,10.75&#xA;&#x9;&#x9;c4.34,2.59,9.34,3.89,15,3.89c4.03,0,7.69-0.62,10.99-1.85c3.29-1.24,6.16-2.98,8.6-5.23s4.4-4.89,5.87-7.91l-8.02-4.07&#xA;&#x9;&#x9;c-1.55,3.18-3.74,5.73-6.57,7.67c-2.83,1.94-6.29,2.91-10.4,2.91c-3.88,0-7.33-0.88-10.35-2.62s-5.36-4.28-7.03-7.61&#xA;&#x9;&#x9;c-1.43-2.85-2.24-6.18-2.44-9.99h45.62C1549.73,676.47,1548.64,670.82,1546.47,666.01z M1514.11,661.23&#xA;&#x9;&#x9;c2.83-1.47,5.83-2.21,9.01-2.21c3.25,0,6.12,0.74,8.6,2.21c2.48,1.48,4.46,3.57,5.93,6.28c1.2,2.22,1.91,4.78,2.13,7.67h-35.06&#xA;&#x9;&#x9;c0.25-2.93,1.08-5.52,2.53-7.73C1508.99,664.78,1511.28,662.7,1514.11,661.23z"></path>
+&#x9;<rect x="1561.47" y="628.91" width="9.3" height="81.38"></rect>
+&#x9;<path d="M1635.51,666.01c-2.17-4.81-5.23-8.55-9.18-11.22c-3.96-2.67-8.65-4.01-14.07-4.01c-5.58,0-10.52,1.29-14.82,3.89&#xA;&#x9;&#x9;c-4.3,2.59-7.67,6.18-10.11,10.75c-2.44,4.57-3.66,9.84-3.66,15.81s1.22,11.24,3.66,15.81c2.44,4.57,5.83,8.15,10.17,10.75&#xA;&#x9;&#x9;c4.34,2.59,9.34,3.89,15,3.89c4.03,0,7.69-0.62,10.98-1.85c3.29-1.24,6.16-2.98,8.6-5.23s4.4-4.89,5.87-7.91l-8.02-4.07&#xA;&#x9;&#x9;c-1.55,3.18-3.74,5.73-6.57,7.67c-2.83,1.94-6.29,2.91-10.4,2.91c-3.88,0-7.33-0.88-10.35-2.62s-5.36-4.28-7.03-7.61&#xA;&#x9;&#x9;c-1.43-2.85-2.24-6.18-2.44-9.99h45.62C1638.76,676.47,1637.68,670.82,1635.51,666.01z M1603.15,661.23&#xA;&#x9;&#x9;c2.83-1.47,5.83-2.21,9.01-2.21c3.25,0,6.12,0.74,8.6,2.21c2.48,1.48,4.46,3.57,5.93,6.28c1.2,2.22,1.91,4.78,2.13,7.67h-35.06&#xA;&#x9;&#x9;c0.25-2.93,1.08-5.52,2.53-7.73C1598.04,664.78,1600.32,662.7,1603.15,661.23z"></path>
+&#x9;<path d="M1713.75,650.78c-4.34,0-8.08,1.12-11.22,3.37c-3.14,2.24-5.52,5.5-7.15,9.76c-1.47-4.42-3.86-7.71-7.15-9.88&#xA;&#x9;&#x9;c-3.29-2.16-7.26-3.25-11.91-3.25c-3.72,0-6.98,0.81-9.77,2.44s-5.08,3.99-6.86,7.09l-0.46-8.14h-8.72v58.12v0.01h9.3v-30.11&#xA;&#x9;&#x9;c0-6.59,1.28-11.69,3.84-15.29c2.56-3.61,6.08-5.41,10.58-5.41c2.63,0,4.98,0.57,7.03,1.69c2.05,1.13,3.68,3.2,4.88,6.22&#xA;&#x9;&#x9;c1.2,3.03,1.8,7.41,1.8,13.14v29.76h9.3v-30.11c0-6.59,1.28-11.69,3.84-15.29c2.56-3.61,6.13-5.41,10.7-5.41&#xA;&#x9;&#x9;c2.63,0,4.95,0.57,6.97,1.69c2.01,1.13,3.62,3.19,4.82,6.22s1.8,7.41,1.8,13.14v29.76h9.3v-33.25c0.08-8.83-1.76-15.42-5.52-19.76&#xA;&#x9;&#x9;S1720.26,650.78,1713.75,650.78z"></path>
+&#x9;<path d="M1783.44,653.99c-3.53-2.13-8.01-3.2-13.43-3.2c-3.56,0-6.74,0.52-9.53,1.57c-2.79,1.04-5.23,2.55-7.32,4.53&#xA;&#x9;&#x9;c-2.1,1.97-3.88,4.32-5.35,7.03l8.37,3.25c1.47-2.79,3.35-4.82,5.64-6.1c2.29-1.28,5.02-1.92,8.2-1.92c3.49,0,6.32,0.77,8.49,2.32&#xA;&#x9;&#x9;s3.76,3.82,4.77,6.8c0.7,2.07,1.15,4.53,1.36,7.37h-16.24c-7.05,0-12.54,1.57-16.45,4.71c-3.91,3.14-5.87,7.65-5.87,13.54&#xA;&#x9;&#x9;c0,5.58,1.92,9.94,5.75,13.08s9.16,4.71,15.98,4.71s12.01-2.34,15.57-7.03c0.54-0.71,1.03-1.47,1.49-2.26l0.38,7.9v0.02h8.59&#xA;&#x9;&#x9;l0.12-31.5c0.07-6.12-0.78-11.25-2.56-15.4C1789.62,659.26,1786.97,656.12,1783.44,653.99z M1782.75,695.23&#xA;&#x9;&#x9;c-1.35,2.67-3.27,4.73-5.75,6.16c-2.48,1.43-5.39,2.15-8.72,2.15c-4.03,0-7.17-0.88-9.42-2.62c-2.25-1.74-3.37-4.13-3.37-7.15&#xA;&#x9;&#x9;c0-3.33,1.14-5.89,3.43-7.67c2.29-1.78,6.14-2.67,11.57-2.67h14.3v2.33h-0.01C1784.78,689.4,1784.1,692.56,1782.75,695.23z"></path>
+&#x9;<path d="M1833.88,702.66c-0.89,0.28-1.8,0.41-2.73,0.41c-2.86,0-5.09-0.79-6.68-2.38c-1.59-1.59-2.38-3.85-2.38-6.8v-33.47h17.44&#xA;&#x9;&#x9;v-8.25h-17.44v-18.15h-9.3v18.15h-10.11v8.25h10.11v34.4c0,5.35,1.55,9.5,4.65,12.44c3.1,2.95,7.48,4.42,13.14,4.42&#xA;&#x9;&#x9;c1.71,0,3.38-0.25,4.99-0.76c1.62-0.5,3.44-1.41,5.46-2.73l-3.6-7.56C1835.95,701.71,1834.77,702.39,1833.88,702.66z"></path>
+&#x9;<path d="M1858.02,627.05c-1.55,0-2.91,0.57-4.07,1.69c-1.16,1.13-1.74,2.5-1.74,4.13c0,1.55,0.58,2.91,1.74,4.07&#xA;&#x9;&#x9;c1.16,1.16,2.52,1.74,4.07,1.74c1.63,0,3-0.58,4.13-1.74c1.13-1.16,1.69-2.52,1.69-4.07c0-1.63-0.57-3.01-1.69-4.13&#xA;&#x9;&#x9;C1861.02,627.61,1859.65,627.05,1858.02,627.05z"></path>
+&#x9;<rect x="1853.25" y="652.17" width="9.3" height="58.12"></rect>
+&#x9;<path d="M1915.49,700.17c-2.98,1.94-6.37,2.91-10.17,2.91s-7.19-0.93-10.17-2.79c-2.99-1.86-5.31-4.43-6.98-7.73&#xA;&#x9;&#x9;c-1.67-3.29-2.5-7.07-2.5-11.33s0.83-8.04,2.5-11.33s3.95-5.87,6.86-7.73s6.26-2.79,10.06-2.79c3.79,0,7.16,0.88,10.11,2.62&#xA;&#x9;&#x9;c2.94,1.75,5.19,4.17,6.74,7.27l8.49-3.84c-2.32-4.65-5.69-8.25-10.11-10.81s-9.42-3.84-15-3.84c-5.65,0-10.69,1.29-15.11,3.89&#xA;&#x9;&#x9;c-4.42,2.59-7.85,6.18-10.29,10.75c-2.44,4.57-3.66,9.84-3.66,15.81s1.24,11.24,3.72,15.81s5.93,8.15,10.35,10.75&#xA;&#x9;&#x9;c4.42,2.59,9.49,3.89,15.23,3.89c5.66,0,10.7-1.39,15.11-4.19c4.41-2.79,7.78-6.66,10.11-11.62l-8.49-3.84&#xA;&#x9;&#x9;C1920.74,695.52,1918.47,698.23,1915.49,700.17z"></path>
+&#x9;<path d="M1954.16,661.39c2.01-1.52,4.8-2.27,8.37-2.27c3.34,0,6.17,0.58,8.49,1.74c2.33,1.17,3.99,3.07,5,5.7l8.14-3.6&#xA;&#x9;&#x9;c-0.93-2.48-2.41-4.63-4.42-6.45c-2.02-1.82-4.42-3.23-7.21-4.24s-5.89-1.51-9.3-1.51c-7.13,0-12.5,1.53-16.1,4.59&#xA;&#x9;&#x9;c-3.61,3.07-5.41,7.35-5.41,12.85c0,3.57,1.47,6.76,4.42,9.59c2.94,2.83,7.05,4.95,12.32,6.34l5.58,1.51&#xA;&#x9;&#x9;c3.56,0.93,6.26,2.13,8.08,3.6s2.73,3.41,2.73,5.81c0,2.63-1.24,4.67-3.72,6.1c-2.48,1.43-5.54,2.15-9.18,2.15&#xA;&#x9;&#x9;c-3.18,0-6.09-0.81-8.72-2.44c-2.64-1.62-4.61-3.76-5.93-6.39l-8.14,3.37c0.93,2.48,2.46,4.77,4.59,6.86&#xA;&#x9;&#x9;c2.13,2.1,4.78,3.78,7.96,5.06c3.18,1.28,6.9,1.92,11.16,1.92c4.11,0,7.75-0.68,10.93-2.04c3.18-1.35,5.7-3.31,7.56-5.87&#xA;&#x9;&#x9;s2.79-5.58,2.79-9.07c0-2.63-0.66-5.11-1.98-7.44c-1.32-2.33-3.25-4.4-5.81-6.22s-5.73-3.2-9.53-4.13l-5.81-1.51&#xA;&#x9;&#x9;c-3.25-0.85-5.71-1.95-7.38-3.31s-2.5-2.81-2.5-4.36C1951.14,665.01,1952.14,662.9,1954.16,661.39z"></path>
+&#x9;<path d="M651.85,481.17V363.95l-103.46-69.44c-23.46,22.86-39.89,52.93-45.67,86.61L651.85,481.17L651.85,481.17z"></path>
+&#x9;<path d="M666.45,249.64c-2.42-0.11-4.84-0.17-7.29-0.17s-4.9,0.06-7.32,0.17c-34.82,1.57-66.71,14.38-92.16,34.85l92.16,61.87&#xA;&#x9;&#x9;l14.61,9.79v152.44l-14.61-9.79L500.77,397.41c-0.26,3.56-0.37,7.17-0.37,10.79c0,85.24,67.14,154.76,151.44,158.58&#xA;&#x9;&#x9;c2.42,0.11,4.87,0.17,7.32,0.17c2.45,0,4.87-0.06,7.29-0.17c84.28-3.81,151.44-73.34,151.44-158.58&#xA;&#x9;&#x9;C817.89,322.98,750.73,253.46,666.45,249.64z"></path>
+&#x9;<path d="M217.22,305.11l106.41,71.42c1.66-0.25,3.35-0.39,5.07-0.39h135.41v-118v-0.01H327.94&#xA;&#x9;&#x9;C284.97,258.13,245.43,276.2,217.22,305.11z"></path>
+&#x9;<path d="M305.35,432.51c-5.98-5.98-9.67-14.23-9.67-23.35c0-10.27,4.69-19.43,12.03-25.49l-100.4-67.36&#xA;&#x9;&#x9;c-20.8,25.9-33.29,58.52-33.06,93.86c0.27,41.28,17.13,78.65,44.24,105.76c27.33,27.33,65.09,44.25,106.77,44.25H464.1v-118H328.7&#xA;&#x9;&#x9;C319.58,442.18,311.33,438.49,305.35,432.51z"></path>
+&#x9;<rect x="1872.26" y="386.93" width="122.87" height="174.01"></rect>
+&#x9;<rect x="1793.23" y="260.74" width="281.01" height="111.63"></rect>
+&#x9;<polygon points="1012.41,349.61 1127.68,426.97 1127.68,260.74 1012.41,260.74 &#x9;"></polygon>
+&#x9;<polygon points="853.96,561.13 1101.43,561.13 853.96,395.07 &#x9;"></polygon>
+&#x9;<polygon points="853.96,377.53 1125.21,559.54 1125.55,559.77 1127.68,561.13 1127.68,444.53 853.96,260.85 &#x9;"></polygon>
+&#x9;<polygon points="1605.07,443.54 1529.45,443.54 1459.13,561.24 1675.56,561.24 &#x9;"></polygon>
+&#x9;<polygon points="1621.59,443.54 1692.1,561.24 1818.44,561.24 1747.92,443.54 1739.21,428.98 1638.56,260.93 1538.16,428.98 &#xA;&#x9;&#x9;1612.88,428.98 &#x9;"></polygon>
+&#x9;<path d="M1300.44,314.28l-28.43-19.08l115.18,77.33h0.06l-0.01-0.01h56.36V260.89v-0.01h-173.58c-11.1,0.12-22.17,2.33-32.58,6.67&#xA;&#x9;&#x9;c-1.14,0.46-2.24,0.97-3.35,1.45l-0.62,0.31l38.54,25.88L1300.44,314.28z"></path>
+&#x9;<path d="M1184.03,451.67v109.41h174.4c9.98,0,19.94-1.73,29.45-5.16c0.11-0.02,0.2-0.08,0.31-0.11h0.03&#xA;&#x9;&#x9;c1.44-0.54,3.37-1.42,4.82-2.04l-152.17-102.1H1184.03z"></path>
+&#x9;<path d="M1419.52,413.64c-2.73-2.72-5.59-5.22-8.6-7.49c-0.11-0.09-0.23-0.17-0.34-0.26c-0.05-0.08-0.08-0.14-0.14-0.11&#xA;&#x9;&#x9;c-0.4-0.28-2.04-1.47-4.37-3.09l-0.06-0.03L1219.6,277.58c-2.36,1.71-4.66,3.52-6.87,5.51l-0.03,0.03&#xA;&#x9;&#x9;c-1.22,1.11-2.42,2.25-3.58,3.41c-29.03,29.06-33.4,73.39-13.14,107.04c0,0.03,0.03,0.06,0.03,0.06c0.4,0.59,0.77,1.16,1.11,1.73&#xA;&#x9;&#x9;c0.57,0.85,1.11,1.65,1.62,2.44c0.54,0.76,1.05,1.5,1.56,2.21c0.09,0.11,0.17,0.26,0.26,0.37c0.2,0.25,0.4,0.53,0.57,0.79&#xA;&#x9;&#x9;c0.26,0.34,0.51,0.68,0.77,1.02c0.34,0.42,0.71,0.88,1.08,1.33c0.2,0.28,0.45,0.6,0.71,0.88c0.57,0.68,1.13,1.36,1.73,2.04v0.03&#xA;&#x9;&#x9;c0.63,0.65,1.22,1.31,1.82,1.96c0.62,0.65,1.25,1.31,1.9,1.96c1.02,1.02,2.04,1.98,3.09,2.92c0.82,0.79,1.67,1.53,2.55,2.24&#xA;&#x9;&#x9;c0.45,0.37,0.91,0.76,1.39,1.16c0.08,0.06,0.17,0.14,0.28,0.2c2.69,2.18,21.79,15.38,21.79,15.38l19.95,13.48l149.2,100.08&#xA;&#x9;&#x9;c4.26-2.9,8.32-6.25,12.12-10.05C1453.25,502.06,1453.25,447.38,1419.52,413.64z"></path>
+</g>
+  </svg>
 </svg>

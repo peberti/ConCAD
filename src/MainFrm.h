@@ -28,6 +28,7 @@
 #include "diag.h"
 #include "DlgPositionBox.h"
 #include "DlgGetFindBox.h"
+#include "ConsatTheme.h"
 #include "FolderFrame.h"
 
 
@@ -62,6 +63,7 @@ public:
 protected:
 	// control bar embedded members
 	CMFCStatusBar m_wndStatusBar;
+	CConCadMenuBar m_wndMenuBar;
 	CMFCToolBar m_wndToolBar;
 	CMFCToolBar m_wndToolBarDraw;
 	CMFCToolBar m_wndToolBarDrawGroup;
@@ -101,6 +103,8 @@ protected:
 	afx_msg void OnResize();
 	afx_msg void OnOptionsToolbarsSymbol();
 	afx_msg void OnUpdateOptionsToolbarsSymbol(CCmdUI* pCmdUI);
+	afx_msg void OnViewConsatTheme();
+	afx_msg void OnUpdateViewConsatTheme(CCmdUI* pCmdUI);
 	afx_msg void OnTimer(UINT);
 	afx_msg LRESULT OnToolbarReset(WPARAM, LPARAM);
 	//}}AFX_MSG

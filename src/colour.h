@@ -30,14 +30,20 @@
 #define cRED			RGB(255,0,0)
 #define cBLUE			RGB(0,0,255)
 
-#define cSELECT			RGB(255,127,127)
-#define cNETHIGHLIGHT	RGB(255,214,90)	// glow under the net of the selected wire/cable
+// Selection / net-highlight / off-page colours follow the Consat or Classic
+// theme (ConsatTheme.cpp).  They are display-only and never saved.
+COLORREF ThemeSelectColour();
+COLORREF ThemeNetHighlightColour();
+COLORREF ThemeOffPageColour();
+
+#define cSELECT			ThemeSelectColour()
+#define cNETHIGHLIGHT	ThemeNetHighlightColour()	// glow under the net of the selected wire/cable
 #define cLINE			cBLACK
 #define cBOLD			cRED
 
 #define cTEXT			cBLACK
 #define cBLOCK			cBLACK
-#define cOFFPAGE		RGB(192,192,192)
+#define cOFFPAGE		ThemeOffPageColour()
 #define cRULER			RGB(200,200,200)
 #define cERROR			RGB(127,0,0)
 

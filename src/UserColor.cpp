@@ -11,6 +11,7 @@
 #include "Registry.h"
 #include "Colour.h"
 #include "Assert.h"
+#include "ConsatTheme.h"
 
 //=========================================================================
 //== init static variables                                               ==
@@ -74,6 +75,26 @@ void CUserColor::Init()
 	m_colNames[CABLE] = "COLOR_CABLE";
 
 	m_colColorRef.clear();
+	if (CConsatTheme::IsConsat())
+	{
+		// Consat design-system palette.  Only the defaults for new designs
+		// change: every design stores its own colours.
+		using namespace ConsatColor;
+		m_colColorRef[WIRE] = Ocean;
+		m_colColorRef[BUS] = StatusError;
+		m_colColorRef[CABLE] = Blue900;
+		m_colColorRef[JUNCTION] = Black;
+		m_colColorRef[NOCONNECT] = Black;
+		m_colColorRef[LABEL] = StatusOk;
+		m_colColorRef[POWER] = Black;
+		m_colColorRef[PIN] = Brown;
+		m_colColorRef[HIDDEN_PIN] = Gray500;
+		m_colColorRef[BACKGROUND] = White;
+		m_colColorRef[NOTETEXT_FILL] = Blue100;
+		m_colColorRef[NOTETEXT_LINE] = Ocean;
+		m_colColorRef[NOTETEXT_TEXT] = Blue900;
+		return;
+	}
 	m_colColorRef[WIRE] = cBLUE;
 	m_colColorRef[BUS] = cRED;
 	m_colColorRef[CABLE] = cBLUE;

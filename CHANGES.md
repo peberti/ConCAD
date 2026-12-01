@@ -2057,6 +2057,104 @@ Files: `src/Special.cpp` (`OnSpecialCheckRefs`), `src/ConCadView.{h,cpp}`,
 
 ---
 
+## 55. Consat design-system theme
+
+The application follows the Consat Telematics Design System (v1.5.0,
+colours from `colors_and_type.css`). **View → Consat Theme** (checked by
+default) switches between it and the classic look; the choice is kept in
+the registry (`ConsatTheme`, default on) and applies immediately.
+
+- **Chrome** (`CConsatVisualManager`, a flat Office XP visual manager):
+  Ocean `#016984` menu bar with white text, Turquoise `#94FFF7` hover and
+  Mörkblå `#093C4C` while a menu is open; toolbars, panes and the status
+  bar on Gray-050 `#F6F7F8`; toolbar and menu hover Himmelsblå `#DEF1F5`
+  with a Mellanblå border, pressed Ljusblå `#ABD5E0`; light-blue pane and
+  floating-toolbar captions; Gray-300 separators and borders. High-contrast
+  mode keeps the system colours. The classic theme is the earlier VS2005
+  visual manager.
+- **Menu bar**: now an MFC menu bar (`CConCadMenuBar`) in both themes so it
+  can be themed. Its menus are always built from the resources and never
+  saved in the registry, so menu items added by later builds always show.
+  Because a toolbar layout saved by older builds has no room for the menu
+  bar (the toolbars ended up one per row), the saved docking layout under
+  `Workspace` is reset once (`Settings\WorkspaceLayout` = 2); keyboard
+  shortcuts and the window placement are kept.
+- **Canvas, display only**: selection Orange `#E07A1F` (status-attention,
+  "selection"), net highlight Turquoise, off-page area Gray-300.
+- **Default colours of new designs** (Consat theme): wire Ocean, cable
+  Mörkblå, bus Red `#C0392B`, label Green `#1F8A4D`, pin Brown `#64301E`,
+  hidden pin Gray-500, junction / no-connect / power `#292929`, note fill
+  Himmelsblå with Ocean border and Mörkblå text, background white. Every
+  design stores its own colours, so existing designs look as before;
+  colours saved as defaults in Options → Colours still win.
+- **Splash screen** (both themes): the design system's web-application
+  splash, a 520 × 325 card with 10 px rounded corners and a drop shadow.
+  Neutral grey surface `#E9EBEE`, a 96 px internal-product icon (indigo
+  `#4B3C99` tile with a schematic glyph), "ConCAD" 38 px bold,
+  "Schematic capture", "Loading…" over a 240 px progress bar that fills
+  in indigo over the splash's 2.5 s, and the black Consat Telematics
+  wordmark bottom centre. Version and release type are drawn small in the
+  bottom-right corner. Source `res/splash.svg` (exported with Inkscape to
+  `res/splash.png`, see the comment in the file).
+- Not done: the Inter / Manrope fonts (not installed on Windows; Segoe UI
+  stays), dialogs (system look) and the OS window caption.
+
+Files: `src/ConsatTheme.{h,cpp}` (new), `src/MainFrm.{h,cpp}`,
+`src/Startup.cpp`, `src/res/splash.{svg,png}`,
+`src/ConCad.cpp` (`ResetOldToolbarLayout`), `src/UserColor.cpp`,
+`src/colour.h`, `src/ConCadRegistry.{h,cpp}`, `src/ConCad.rc`,
+`src/resource.h` (`IDM_VIEW_CONSATTHEME` = 32933), project files.
+
+---
+
+## 56. Design templates and the start dialog
+
+Like Word's .dotx: a design can be saved as a **template** (`.cct`), and
+new designs can be started from one.
+
+- **File → Save as Template…** saves a copy of the open design as
+  `<name>.cct`, by default in `Documents\ConCAD\Templates` (created on
+  first use). Everything is kept - sheets, modules, symbols, wires/cables,
+  text, page size, title block, variable *names* - but every Design Details
+  field (Title, Author, Organisation, Description, Revision, Document), the
+  date, the variable values and the revision history are cleared, and the
+  copy is not write-protected. The open design itself is not changed.
+- **New from a template**: File → New from Template…, the start dialog, or
+  double-clicking a `.cct` in Explorer. The design opens untitled, named
+  after the template ("Harness 1"), with page setup and all content from
+  the template. Like File → New it gets Revision 0.1 and the Design Details
+  values ticked "Keep" (kept variables fill in or add to the template's
+  variables). Save asks for a file name (the File Names pattern, `.con`).
+  The template's Design Details fields are cleared again on the way in, so
+  a template edited by hand still gives a clean design.
+- **Editing a template**: File → Open (file type "ConCAD templates") opens
+  the `.cct` itself; Save writes back to it.
+- **Start dialog** (`CDlgStart`): ConCAD started without a file no longer
+  creates an empty design but shows *New blank design*, *New from
+  template…*, *Browse for existing…* and the *Recent designs* list (name +
+  folder; files that no longer exist are left out; double-click, Open or
+  Enter in the list opens one). Close leaves ConCAD without a design. It is
+  not shown when crash recovery has already opened designs. **File → New**
+  (Ctrl+N, toolbar) shows the same dialog, titled "New Design".
+- **Design Details opens for every new design** (blank or from a template),
+  after the title-block choice when that is asked.
+- Installer: `.cct` is registered as "ConCAD Template" (open = new design
+  from it); the uninstaller removes the association. Templates in
+  Documents are user data and are never removed.
+
+File format: a `.cct` is an ordinary ConCAD XML design; nothing new is
+written.
+
+Files: `src/StartDlg.{h,cpp}` (new), `src/ConCad.{h,cpp}`
+(`ShowStartDialog`, `NewBlankDesign`, `OnFileNewFromTemplate`, start-up),
+`src/ConCadMultiDoc.{h,cpp}` (`OnFileSaveAsTemplate`, `NewFromTemplate`,
+`TEMPLATE_EXT`), `src/Details.{h,cpp}` (`ClearDesignFields`),
+`src/ConCad.rc`, `src/resource.h` (`IDD_START` = 1550,
+`IDM_FILE_SAVEASTEMPLATE` = 32934, `IDM_FILE_NEWFROMTEMPLATE` = 32935,
+`IDC_START_*` = 40441-40445), `installer/ConCAD.nsi`, project files.
+
+---
+
 ## File-format compatibility
 
 All changes are **additive** to the XML `.dsn` format. Files saved by
@@ -2570,3 +2668,29 @@ XML-saved files.
     (e.g. on another sheet): both are listed with their sheets. Generate
     Symbol References, check again: OK. A two-part package (U1A, U1B) is not
     a duplicate.
+69. **Consat theme** - after the upgrade the menu bar is Ocean with white
+    text and the toolbars sit in one row under it (your shortcuts are
+    kept). Hover a menu title: Turquoise; open it: dark blue. Hover / click
+    toolbar buttons: light blue. File → New: draw a wire (Ocean), bus (red),
+    label (green), a note (light-blue fill); select something: orange. Open
+    an older design: its colours are unchanged. View → Consat Theme off:
+    the classic look returns at once and new designs get the classic
+    colours; restart keeps the choice. Turn it on again. The splash is a
+    light-grey rounded card: indigo ConCAD icon, "ConCAD", a progress bar
+    that fills while it shows, the Consat wordmark, version bottom right.
+70. **Templates** - open a design with several sheets, filled Design
+    Details, variables and a revision history. File → Save as Template…:
+    the dialog is in Documents\ConCAD\Templates; save. The open design is
+    unchanged. File → New from Template…, pick it: an untitled "<name> 1"
+    with all sheets, content and page size, Design Details opens with empty
+    fields (Revision 0.1, kept values filled in), variables listed with
+    empty values, revision table empty. Save: asks for a .con name. File →
+    Open the .cct: the template itself opens (title shows .cct); Save
+    writes to it. After installing, double-click a .cct in Explorer: a new
+    design from it.
+71. **Start dialog** - start ConCAD from the Start menu: the Welcome dialog
+    shows New blank design / New from template / Browse / Recent designs.
+    Try each: New → title-block choice (if asked), then Design Details;
+    Recent → double-click opens it; Close → no design. Ctrl+N: the same
+    dialog titled "New Design". Starting by double-clicking a .con opens it
+    directly without the dialog.

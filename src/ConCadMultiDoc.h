@@ -102,6 +102,15 @@ public:
 	// did not exit normally, opening them through pTemplate
 	static void RecoverUnsavedDesigns(CDocTemplate* pTemplate);
 
+	// Design templates (File -> Save as Template / New from Template):
+	// a design saved with every Design Details field and the revision
+	// history cleared.  Opening one through NewFromTemplate gives a new
+	// untitled design; File -> Open edits the template itself.
+	static const TCHAR* const TEMPLATE_EXT;		// ".cct"
+	static bool IsTemplatePath(const CString& path);
+	static CString GetTemplateDir();			// Documents\ConCAD\Templates
+	static CConCadMultiDoc* NewFromTemplate(CDocTemplate* pTemplate, const CString& path);
+
 protected:
 	// The file this design autosaves to: "<path>.autosave" next to a saved
 	// design, or "Untitled-<pid>-<n>.con" in the recovery folder for an
@@ -111,6 +120,18 @@ protected:
 	// Set while an untitled design is opened from the recovery folder, so
 	// SetPathName leaves it untitled
 	bool m_bRecovered;
+
+	// Set while a new design is created from a template, so SetPathName
+	// leaves it untitled
+	bool m_bFromTemplate;
+
+	// The template being opened by NewFromTemplate
+	static CString s_sInstantiating;
+
+	// Clear Design Details on every sheet (see TEMPLATE_EXT)
+	void ClearDesignFields();
+	// ... then start it like File -> New: Revision 0.1 and the kept values
+	void ApplyNewDesignFields();
 
 	void DeleteAutoSave();
 	static CString GetRecoveryDir();
@@ -179,6 +200,7 @@ public:
 	afx_msg void OnUpdateFileCreateVersion(CCmdUI *pCmdUI);
 	afx_msg void OnFileEditFile();
 	afx_msg void OnUpdateFileEditFile(CCmdUI *pCmdUI);
+	afx_msg void OnFileSaveAsTemplate();
 };
 
 //{{AFX_INSERT_LOCATION}}

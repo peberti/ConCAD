@@ -21,8 +21,8 @@
 
 class CImagePNG;
 
-// The splash: the picture res/splash.png (exported from res/splash.svg)
-// with the version drawn on top
+// The splash: the picture res/splash.png (exported from res/splash.svg),
+// a progress bar that fills over its lifetime and the version
 class CDlgStartUpWindow: public CWnd
 {
 
@@ -30,6 +30,10 @@ private:
 	CImagePNG *m_pImage;
 	CSize theSize;
 	int timerID;
+	int m_animTimer;
+	DWORD m_start;
+
+	CRect BarRect() const;
 
 public:
 	CDlgStartUpWindow(CWnd *); // The constructor

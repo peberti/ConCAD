@@ -169,6 +169,11 @@ public:
 	void SetField(int f, const CString& sValue);
 	//-- A new design: take the kept fields and variables
 	void ApplyKeptValues();
+
+	//-- File -> Save as Template / New from Template: empty every Design
+	//-- Details field, the date and the revision history.  Variables keep
+	//-- their names with empty values; page size and title block stay.
+	void ClearDesignFields();
 	//-- Resolve {token} references inside a string.  Built-in tokens map to the
 	//-- fixed title-block fields; user-defined tokens override built-ins.
 	CString Resolve(const CString& sInput) const;

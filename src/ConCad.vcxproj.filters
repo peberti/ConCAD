@@ -325,6 +325,12 @@
     <ClCompile Include="ConCadMultiModuleDoc.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ConsatTheme.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="StartDlg.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Log.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -793,6 +799,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ConCadView.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ConsatTheme.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="StartDlg.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="UserColor.h">

@@ -1183,6 +1183,8 @@
     <ClCompile Include="ShortcutsDlg.cpp" />
     <ClCompile Include="ConCadMultiModuleDoc.cpp" />
     <ClCompile Include="DrawModuleInfo.cpp" />
+    <ClCompile Include="ConsatTheme.cpp" />
+    <ClCompile Include="StartDlg.cpp" />
     <ClCompile Include="Log.cpp" />
     <ClCompile Include="BugReport.cpp" />
     <ClCompile Include="ExportBom.cpp" />
@@ -1622,6 +1624,8 @@
     <ClInclude Include="ConCadRegistry.h" />
     <ClInclude Include="ConCadSymbolDoc.h" />
     <ClInclude Include="ConCadView.h" />
+    <ClInclude Include="ConsatTheme.h" />
+    <ClInclude Include="StartDlg.h" />
     <ClInclude Include="UserColor.h" />
     <ClInclude Include="WinMgr.h" />
     <ClInclude Include="xml_parse_tag.h" />

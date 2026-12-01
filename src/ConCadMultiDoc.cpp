@@ -40,13 +40,16 @@ static CString FileNamePart(const CString& path);
 IMPLEMENT_DYNCREATE(CConCadMultiDoc, CMultiSheetDoc)
 
 CString CConCadMultiDoc::s_sRecovering;
+CString CConCadMultiDoc::s_sInstantiating;
 int CConCadMultiDoc::s_nUntitled = 0;
+const TCHAR* const CConCadMultiDoc::TEMPLATE_EXT = _T(".cct");
 
 CConCadMultiDoc::CConCadMultiDoc()
 {
 	m_active_doc = 0;
 	m_bWriteProtected = false;
 	m_bRecovered = false;
+	m_bFromTemplate = false;
 }
 
 BOOL CConCadMultiDoc::OnNewDocument()
@@ -105,6 +108,7 @@ BEGIN_MESSAGE_MAP(CConCadMultiDoc, CMultiSheetDoc)
 	ON_UPDATE_COMMAND_UI(IDM_FILE_CREATEVERSION, OnUpdateFileCreateVersion)
 	ON_COMMAND(IDM_FILE_EDITFILE, OnFileEditFile)
 	ON_UPDATE_COMMAND_UI(IDM_FILE_EDITFILE, OnUpdateFileEditFile)
+	ON_COMMAND(IDM_FILE_SAVEASTEMPLATE, OnFileSaveAsTemplate)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -477,6 +481,22 @@ BOOL CConCadMultiDoc::OnOpenDocument(LPCTSTR lpszPathName)
 		m_sAutoSavePath = sPath;
 		m_bRecovered = true;
 		SetModifiedFlag(TRUE);
+		return TRUE;
+	}
+
+	// A new design from a template (NewFromTemplate): the template's
+	// content with empty Design Details, untitled and unchanged
+	if (!s_sInstantiating.IsEmpty() && sPath.CompareNoCase(s_sInstantiating) == 0)
+	{
+		if (!CMultiSheetDoc::OnOpenDocument(lpszPathName))
+		{
+			return FALSE;
+		}
+		m_bWriteProtected = false;
+		ClearDesignFields();
+		ApplyNewDesignFields();
+		m_bFromTemplate = true;
+		SetModifiedFlag(FALSE);
 		return TRUE;
 	}
 
@@ -1068,6 +1088,26 @@ void CConCadMultiDoc::SetVersionFields(const CString& sRevision, const CString& 
 // Show "[Write protected]" after the file name in the window titles.
 void CConCadMultiDoc::SetPathName(LPCTSTR lpszPathName, BOOL bAddToMRU)
 {
+	// A design made from a template is new and untitled; named after the
+	// template ("Harness 1"), as Word names a new document "Document1"
+	if (m_bFromTemplate)
+	{
+		m_bFromTemplate = false;
+		m_strPathName.Empty();
+		static int s_nFromTemplate = 0;
+		CString name = lpszPathName;
+		name = name.Mid(name.ReverseFind(_T('\\')) + 1);
+		const int dot = name.ReverseFind(_T('.'));
+		if (dot > 0)
+		{
+			name = name.Left(dot);
+		}
+		CString title;
+		title.Format(_T("%s %d"), (LPCTSTR) name, ++s_nFromTemplate);
+		SetTitle(title);
+		return;
+	}
+
 	// A design recovered from the recovery folder stays untitled
 	if (m_bRecovered)
 	{
@@ -1300,4 +1340,128 @@ CString CConCadMultiDoc::NextRevision(const CString& sRevision)
 void CConCadMultiDoc::OnUpdateFileEditFile(CCmdUI *pCmdUI)
 {
 	pCmdUI->Enable(m_bWriteProtected);
+}
+
+//-------------------------------------------------------------------------
+// Design templates
+//-------------------------------------------------------------------------
+bool CConCadMultiDoc::IsTemplatePath(const CString& path)
+{
+	const int dot = path.ReverseFind(_T('.'));
+	return dot >= 0 && path.Mid(dot).CompareNoCase(TEMPLATE_EXT) == 0;
+}
+
+// Documents\ConCAD\Templates (created on first use), with a trailing "\"
+CString CConCadMultiDoc::GetTemplateDir()
+{
+	CString dir = CConCadApp::GetMyDocumentDir(_T("Templates"));
+	CString create = dir;
+	create.TrimRight(_T('\\'));
+	SHCreateDirectoryEx(NULL, create, NULL);
+	return dir;
+}
+
+CConCadMultiDoc* CConCadMultiDoc::NewFromTemplate(CDocTemplate* pTemplate, const CString& path)
+{
+	if (pTemplate == NULL)
+	{
+		return NULL;
+	}
+	s_sInstantiating = path;
+	CDocument* pDoc = pTemplate->OpenDocumentFile(path);
+	s_sInstantiating.Empty();
+	CLog::Write(pDoc != NULL ? _T("New from template: %s") : _T("New from template failed: %s"), (LPCTSTR) path);
+	return DYNAMIC_DOWNCAST(CConCadMultiDoc, pDoc);
+}
+
+void CConCadMultiDoc::ClearDesignFields()
+{
+	for (sheetCollection::iterator i = m_sheets.begin(); i != m_sheets.end(); ++i)
+	{
+		(*i)->GetDetails().ClearDesignFields();
+	}
+}
+
+// As CConCadMultiDoc::OnNewDocument: Revision 0.1 and the Design Details
+// values ticked "Keep".  The template's variables stay, kept variables
+// fill in or add to them.  Every sheet gets the same design fields.
+void CConCadMultiDoc::ApplyNewDesignFields()
+{
+	if (m_sheets.empty())
+	{
+		return;
+	}
+	CDetails& first = m_sheets[0]->GetDetails();
+	const CDetailsTokenMap templateTokens = first.GetUserTokens();
+	first.SetRevision(_T("0.1"));
+	first.ApplyKeptValues();
+	CDetailsTokenMap tokens = first.GetUserTokens();
+	for (CDetailsTokenMap::const_iterator t = templateTokens.begin(); t != templateTokens.end(); ++t)
+	{
+		tokens.insert(*t);	// a kept value wins
+	}
+	first.SetUserTokens(tokens);
+	for (size_t i = 1; i < m_sheets.size(); ++i)
+	{
+		m_sheets[i]->GetDetails().CopyDesignFields(first);
+	}
+}
+
+// File -> Save as Template: a copy of the design with Design Details and
+// the revision history cleared.  The design itself is not changed.
+void CConCadMultiDoc::OnFileSaveAsTemplate()
+{
+	CString name = GetPathName();
+	name = name.Mid(name.ReverseFind(_T('\\')) + 1);
+	const int dot = name.ReverseFind(_T('.'));
+	if (dot > 0)
+	{
+		name = name.Left(dot);
+	}
+	if (name.IsEmpty())
+	{
+		name = _T("Template");
+	}
+
+	CString filter;
+	filter.Format(_T("ConCAD templates (*%s)|*%s|All files (*.*)|*.*||"), TEMPLATE_EXT, TEMPLATE_EXT);
+	CFileDialog dlg(FALSE, TEMPLATE_EXT + 1, name, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST, filter, AfxGetMainWnd());
+	const CString dir = GetTemplateDir();
+	dlg.m_ofn.lpstrInitialDir = dir;
+	dlg.m_ofn.lpstrTitle = _T("Save as Template");
+	if (dlg.DoModal() != IDOK)
+	{
+		return;
+	}
+	CString path = dlg.GetPathName();
+	if (!IsTemplatePath(path))
+	{
+		path += TEMPLATE_EXT;
+	}
+
+	// Clear, save a copy, put everything back
+	std::vector<CDetails> saved;
+	for (sheetCollection::iterator i = m_sheets.begin(); i != m_sheets.end(); ++i)
+	{
+		saved.push_back((*i)->GetDetails());
+	}
+	const bool bWriteProtected = m_bWriteProtected;
+	m_bWriteProtected = false;
+	ClearDesignFields();
+
+	const bool ok = SaveCopyTo(path);
+
+	for (size_t i = 0; i < m_sheets.size() && i < saved.size(); ++i)
+	{
+		m_sheets[i]->GetDetails() = saved[i];
+	}
+	m_bWriteProtected = bWriteProtected;
+
+	CLog::Write(ok ? _T("Saved as template: %s") : _T("Save as template failed: %s"), (LPCTSTR) path);
+	if (!ok)
+	{
+		CString msg;
+		msg.Format(_T("Could not save the template\n%s"), (LPCTSTR) path);
+		AfxMessageBox(msg, MB_ICONEXCLAMATION);
+	}
 }

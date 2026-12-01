@@ -66,7 +66,8 @@ IDR_MAINFRAME MENU
 BEGIN
     POPUP "&File"
     BEGIN
-        MENUITEM "&New\tCtrl+N",                ID_FILE_NEW
+        MENUITEM "&New...\tCtrl+N",             ID_FILE_NEW
+        MENUITEM "New from &Template...",       IDM_FILE_NEWFROMTEMPLATE
         MENUITEM "&Open...\tCtrl+O",            ID_FILE_OPEN
         MENUITEM SEPARATOR
         MENUITEM "Recent File",                 ID_FILE_MRU_FILE1, GRAYED
@@ -91,12 +92,14 @@ IDR_TCADTYPE MENU
 BEGIN
     POPUP "&File"
     BEGIN
-        MENUITEM "&New\tCtrl+N",                ID_FILE_NEW
+        MENUITEM "&New...\tCtrl+N",             ID_FILE_NEW
+        MENUITEM "New from &Template...",       IDM_FILE_NEWFROMTEMPLATE
         MENUITEM "&Open...\tCtrl+O",            ID_FILE_OPEN
         MENUITEM "Close",                       ID_FILE_CLOSE
         MENUITEM SEPARATOR
         MENUITEM "&Save\tCtrl+S",               ID_FILE_SAVE
         MENUITEM "Save &As...",                 ID_FILE_SAVE_AS
+        MENUITEM "Save as Te&mplate...",        IDM_FILE_SAVEASTEMPLATE
         MENUITEM SEPARATOR
         MENUITEM "Create &Version...",          IDM_FILE_CREATEVERSION
         MENUITEM "&Edit File",                  IDM_FILE_EDITFILE
@@ -165,6 +168,8 @@ BEGIN
         END
         MENUITEM "&Find Symbol Panel",          ID_OPTIONS_TOOLBARS_SYMBOL
         MENUITEM "Status &Bar",                 ID_VIEW_STATUS_BAR
+        MENUITEM SEPARATOR
+        MENUITEM "&Consat Theme",               IDM_VIEW_CONSATTHEME
     END
     POPUP "&Object"
     BEGIN
@@ -1256,6 +1261,8 @@ BEGIN
     ID_FILE_EXPORTPDF       "Export this design as a PDF file\nExport to PDF"
     IDM_FILE_EXPORTBOM      "Export the bill of materials (the Partnumber of the placed modules) to an Excel file\nExport BoM to Excel"
     IDM_FILE_CREATEVERSION  "Save a write-protected version of this design\nCreate version"
+    IDM_FILE_SAVEASTEMPLATE "Save this design as a template, with Design Details and revision history cleared\nSave as template"
+    IDM_FILE_NEWFROMTEMPLATE "Create a new design from a template\nNew from template"
     IDM_FILE_EDITFILE       "Make an editable working copy of this write-protected version\nEdit file"
     IDM_EDIT_REVISIONHISTORY "Show or hide the revision history table on the first sheet\nRevision history"
     IDM_SPECIAL_CREATEMODULE "Store the selected objects as a module in the module library\nCreate module"
@@ -1773,6 +1780,21 @@ BEGIN
     EDITTEXT        IDC_REV_DESCRIPTION,7,75,236,40,ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL
     DEFPUSHBUTTON   "OK",IDOK,139,120,50,14
     PUSHBUTTON      "Cancel",IDCANCEL,193,120,50,14
+END
+
+IDD_START DIALOGEX 0, 0, 340, 186
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "ConCAD"
+FONT 8, "MS Shell Dlg", 0, 0, 0x0
+BEGIN
+    LTEXT           "Create or open a design:",IDC_STATIC,7,7,110,8
+    DEFPUSHBUTTON   "&New blank design",IDC_START_NEW,7,20,110,22
+    PUSHBUTTON      "New from &template...",IDC_START_TEMPLATE,7,48,110,22
+    PUSHBUTTON      "&Browse for existing...",IDC_START_BROWSE,7,76,110,22
+    LTEXT           "&Recent designs:",IDC_STATIC,125,7,208,8
+    CONTROL         "",IDC_START_RECENT,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,125,20,208,138
+    PUSHBUTTON      "&Open",IDC_START_OPEN,229,165,50,14
+    PUSHBUTTON      "Close",IDCANCEL,283,165,50,14
 END
 
 IDD_PICK_TITLE_TEMPLATE DIALOGEX 0, 0, 230, 170

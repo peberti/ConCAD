@@ -333,6 +333,20 @@ void CDetails::ApplyKeptValues()
 	}
 }
 //-------------------------------------------------------------------------
+void CDetails::ClearDesignFields()
+{
+	for (int f = 0; f < kfCount; ++f)
+	{
+		SetField(f, CString());
+	}
+	m_szLastChange.Empty();
+	m_oRevisionHistory.clear();
+	for (CDetailsTokenMap::iterator i = m_oUserTokens.begin(); i != m_oUserTokens.end(); ++i)
+	{
+		i->second.Empty();
+	}
+}
+//-------------------------------------------------------------------------
 void CDetails::SetSheetContext(int num, int total)
 {
 	m_iSheetNum = num;

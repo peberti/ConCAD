@@ -47,6 +47,9 @@ public:
 	//-- Returns black and white print
 	static bool GetPrintBandW();
 
+	//-- Consat design-system theme (true) or classic look (false)
+	static bool GetConsatTheme();
+
 	//-- Returns MDI child window state
 	static bool GetMDIMaximize();
 
@@ -91,6 +94,7 @@ public:
 
 	//-- Changes black and white print
 	static void SetPrintBandW(bool nPrintBandW);
+	static void SetConsatTheme(bool bConsat);
 
 	//-- Changes MDI child window state
 	static void SetMDIMaximize(bool bMDIMaximize);
@@ -133,6 +137,7 @@ private:
 	static const CString M_INSTALLED;
 	static const CString M_SPRINTSCALE;
 	static const CString M_SPRINTBANDW;
+	static const CString M_SCONSATTHEME;
 	static const CString M_SMDIMAXIMIZE;
 	static const CString M_SMAXIMIZE;
 	static const CString M_SLIBRARIES;

@@ -130,6 +130,18 @@ Section "MainSection" SEC01
   WriteRegStr HKCR "ConCAD Design\shell\edit" "" "Edit ConCAD Design"
   WriteRegStr HKCR "ConCAD Design\shell\edit" "Icon" '"$INSTDIR\ConCAD.exe",0'
   WriteRegStr HKCR "ConCAD Design\shell\edit\command" "" '"$INSTDIR\ConCAD.exe" "%1"'
+
+  ;
+  ; Register '.cct' files as 'ConCAD Template'.  Opening one creates a new
+  ; design from it (as Word does with a .dotx); File -> Open in ConCAD
+  ; edits the template itself.
+  ;
+  WriteRegStr HKCR ".cct" "" "ConCAD Template"
+  WriteRegStr HKCR "ConCAD Template" "" "ConCAD Template"
+  WriteRegStr HKCR "ConCAD Template\shell" "" "open"
+  WriteRegStr HKCR "ConCAD Template\DefaultIcon" "" "$INSTDIR\ConCAD.exe,0"
+  WriteRegStr HKCR "ConCAD Template\shell\open" "" "New design from template"
+  WriteRegStr HKCR "ConCAD Template\shell\open\command" "" '"$INSTDIR\ConCAD.exe" "%1"'
   
   ; SVG title-block templates, picked from File -> Design Details -> Title Block.
   SetOutPath "$INSTDIR\templates\title-blocks"
@@ -246,6 +258,11 @@ Section Uninstall
     DeleteRegValue HKCR ".con" ""
     DeleteRegKey /ifempty HKCR ".con"
   DeleteRegKey HKCR "ConCAD Design"
+  ReadRegStr $0 HKCR ".cct" ""
+  StrCmp $0 "ConCAD Template" 0 +3
+    DeleteRegValue HKCR ".cct" ""
+    DeleteRegKey /ifempty HKCR ".cct"
+  DeleteRegKey HKCR "ConCAD Template"
   ; SHCNE_ASSOCCHANGED: refresh Explorer's cached icons/associations
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 

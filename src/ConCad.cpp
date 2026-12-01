@@ -46,7 +46,9 @@
 #include <iostream>
 #include <fstream>
 #include <shlwapi.h>
+#pragma comment(lib, "shlwapi.lib")
 #include "ShortcutsDlg.h"
+#include "StartDlg.h"
 #pragma comment(lib, "shlwapi.lib")
 
 
@@ -266,6 +268,7 @@ BEGIN_MESSAGE_MAP(CConCadApp, CWinAppEx)
 
 	// Standard file based document commands
 	ON_COMMAND(ID_FILE_NEW, CConCadApp::OnFileNewDesign)
+	ON_COMMAND(IDM_FILE_NEWFROMTEMPLATE, CConCadApp::OnFileNewFromTemplate)
 //	ON_COMMAND(ID_FILE_OPEN, CWinAppEx::OnFileOpen)	//The standard OnFileOpen accesses buggy Microsoft MFC code that manifests only in Windows 8.1.  I replaced it with CConCadApp::OnMyFileOpen().  See http://yourprosoft.blogspot.com/2012/01/mfc-encountered-improper-argument.html
 	ON_COMMAND(ID_FILE_OPEN, CConCadApp::OnMyFileOpen)
 
@@ -374,6 +377,58 @@ static void ApplyNewDefaultShortcuts(CFrameWnd *pFrame)
 	pApp->WriteProfileInt(_T("Keyboard"), _T("Version"), latest);
 }
 
+//-------------------------------------------------------------------------
+// The menu bar became an MFC pane (so the Consat theme can draw it).  A
+// toolbar layout saved by an older build has no room for it and stacks the
+// toolbars one per row, so the saved docking layout is forgotten once.
+// Keyboard shortcuts and the window placement in the same key are kept.
+static void ResetOldToolbarLayout(CWinApp* pApp)
+{
+	const int WORKSPACE_LAYOUT = 2;
+	if (pApp->GetProfileInt(_T("Settings"), _T("WorkspaceLayout"), 0) >= WORKSPACE_LAYOUT)
+	{
+		return;
+	}
+
+	HKEY hApp = pApp->GetAppRegistryKey();
+	if (hApp != NULL)
+	{
+		HKEY hWorkspace = NULL;
+		if (RegOpenKeyEx(hApp, _T("Workspace"), 0, KEY_READ | KEY_WRITE, &hWorkspace) == ERROR_SUCCESS)
+		{
+			static const LPCTSTR prefixes[] = { _T("BasePane-"), _T("Pane-"), _T("DockingManager-"), _T("MFCToolBar-") };
+			CStringArray doomed;
+			TCHAR name[256];
+			for (DWORD i = 0;; i++)
+			{
+				DWORD len = _countof(name);
+				if (RegEnumKeyEx(hWorkspace, i, name, &len, NULL, NULL, NULL, NULL) != ERROR_SUCCESS)
+				{
+					break;
+				}
+				const CString key(name);
+				bool bDelete = key == _T("ControlBars-Summary") || key == _T("ControlBarVersion");
+				for (int p = 0; !bDelete && p < _countof(prefixes); p++)
+				{
+					bDelete = key.Left((int)_tcslen(prefixes[p])) == prefixes[p];
+				}
+				if (bDelete)
+				{
+					doomed.Add(key);
+				}
+			}
+			for (int i = 0; i < doomed.GetSize(); i++)
+			{
+				SHDeleteKey(hWorkspace, doomed[i]);
+			}
+			RegCloseKey(hWorkspace);
+			CLog::Write(_T("Workspace: reset %d saved toolbar layout keys for the menu bar"), (int)doomed.GetSize());
+		}
+		RegCloseKey(hApp);
+	}
+	pApp->WriteProfileInt(_T("Settings"), _T("WorkspaceLayout"), WORKSPACE_LAYOUT);
+}
+
 BOOL CConCadApp::InitInstance()
 {
 
@@ -461,6 +516,18 @@ BOOL CConCadApp::InitInstance()
 	CConCadCommandLineInfo cmdInfo; //This is the TinyCAD overridden command line parser class
 	ParseCommandLine(cmdInfo); //This parses all of the options on the command line
 
+	// Started without a file: the start dialog instead of a blank design
+	// (shown once the main window is up)
+	bool bShowStart = false;
+	if (!cmdInfo.IsConsoleApp() && cmdInfo.m_nShellCommand == CCommandLineInfo::FileNew)
+	{
+		cmdInfo.m_nShellCommand = CCommandLineInfo::FileNothing;
+		bShowStart = true;
+	}
+
+	// The menu bar is now an MFC pane; forget toolbar layouts saved without it
+	ResetOldToolbarLayout(this);
+
 	CPane::m_bHandleMinSize = true;
 
 	// create main MDI Frame window
@@ -504,6 +571,16 @@ BOOL CConCadApp::InitInstance()
 		CString longName = GetLongFileName(cmdInfo.m_strFileName); //Convert potential DOS 8.3 short file name into a long file name
 		cmdInfo.m_strFileName = longName; //Replace the short filename with the long filename
 		ATLTRACE2("CConCad::InitInstance():                                                          long file name=\"%S\"\n", longName);
+	}
+
+	// Started on a template (double-clicked in Explorer): a new design
+	// from it, like Word does with a .dotx
+	CString sStartTemplate;
+	if (!cmdInfo.IsConsoleApp() && cmdInfo.m_nShellCommand == CCommandLineInfo::FileOpen
+		&& CConCadMultiDoc::IsTemplatePath(cmdInfo.m_strFileName))
+	{
+		sStartTemplate = cmdInfo.m_strFileName;
+		cmdInfo.m_nShellCommand = CCommandLineInfo::FileNothing;
 	}
 
 	// Now dispatch all TinyCAD custom commands specified on the command line, including the DDE commands such as FileOpen, FilePrint, etc.
@@ -571,6 +648,15 @@ BOOL CConCadApp::InitInstance()
 			&& AfxMessageBox(_T("ConCAD did not close normally the last time (it crashed or was ended).\n\nDo you want to send a bug report, so the problem can be found?"), MB_YESNO | MB_ICONQUESTION) == IDYES)
 		{
 			CDlgBugReport::Run(true);
+		}
+
+		if (!sStartTemplate.IsEmpty())
+		{
+			NewDesignFromTemplate(sStartTemplate);
+		}
+		else if (bShowStart && m_pDocTemplate->GetFirstDocPosition() == NULL)
+		{
+			ShowStartDialog(true);
 		}
 	}
 
@@ -1061,7 +1147,7 @@ void CConCadApp::OnMyFileOpen()
 	//example code copied and modified taken from http://yourprosoft.blogspot.com/2012/01/mfc-encountered-improper-argument.html
 	
 	CFileDialog pDlg(TRUE, _T("*.con"), NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,
-					_T("ConCAD files (*.con;*.dsn)|*.con;*.dsn|All files (*.*)|*.*||"), AfxGetMainWnd());
+					_T("ConCAD files (*.con;*.dsn)|*.con;*.dsn|ConCAD templates (*.cct)|*.cct|All files (*.*)|*.*||"), AfxGetMainWnd());
 
 	if(pDlg.DoModal()==IDOK)
 	{
@@ -1074,10 +1160,95 @@ void CConCadApp::OnMyFileOpen()
 }
 
 //-------------------------------------------------------------------------
-// File -> New: ask which title block the new design should use, remember the
-// choice, then create the design (CConCadMultiDoc::OnNewDocument applies it).
-// The blank design created at startup uses the remembered choice silently.
+static int CountDocuments(CDocTemplate* pTemplate)
+{
+	int count = 0;
+	for (POSITION p = pTemplate->GetFirstDocPosition(); p != NULL; pTemplate->GetNextDoc(p))
+	{
+		++count;
+	}
+	return count;
+}
+
+//-------------------------------------------------------------------------
+// File -> New: the start dialog (blank design, from a template, ...)
 void CConCadApp::OnFileNewDesign()
+{
+	ShowStartDialog(false);
+}
+
+//-------------------------------------------------------------------------
+void CConCadApp::ShowStartDialog(bool bStartup)
+{
+	CDlgStart dlg(m_pMainWnd);
+	dlg.m_bStartup = bStartup;
+	if (m_pRecentFileList != NULL)
+	{
+		for (int i = 0; i < m_pRecentFileList->GetSize(); ++i)
+		{
+			dlg.m_recent.Add((*m_pRecentFileList)[i]);
+		}
+	}
+	if (dlg.DoModal() != IDOK)
+	{
+		return;
+	}
+
+	switch (dlg.m_choice)
+	{
+		case CDlgStart::chNew:
+			NewBlankDesign();
+			break;
+		case CDlgStart::chTemplate:
+			OnFileNewFromTemplate();
+			break;
+		case CDlgStart::chBrowse:
+			OnMyFileOpen();
+			break;
+		case CDlgStart::chRecent:
+			OpenDocumentFile(dlg.m_sFile);
+			break;
+	}
+}
+
+//-------------------------------------------------------------------------
+// File -> New from Template: pick a .cct (Documents\ConCAD\Templates first)
+void CConCadApp::OnFileNewFromTemplate()
+{
+	CString filter;
+	filter.Format(_T("ConCAD templates (*%s)|*%s|All files (*.*)|*.*||"), CConCadMultiDoc::TEMPLATE_EXT, CConCadMultiDoc::TEMPLATE_EXT);
+	CFileDialog dlg(TRUE, CConCadMultiDoc::TEMPLATE_EXT + 1, NULL, OFN_HIDEREADONLY | OFN_FILEMUSTEXIST, filter, AfxGetMainWnd());
+	const CString dir = CConCadMultiDoc::GetTemplateDir();
+	dlg.m_ofn.lpstrInitialDir = dir;
+	dlg.m_ofn.lpstrTitle = _T("New from Template");
+	if (dlg.DoModal() == IDOK)
+	{
+		NewDesignFromTemplate(dlg.GetPathName());
+	}
+}
+
+void CConCadApp::NewDesignFromTemplate(const CString& path)
+{
+	if (CConCadMultiDoc::NewFromTemplate(m_pDocTemplate, path) != NULL)
+	{
+		ShowDesignDetailsLater();
+	}
+}
+
+// Posted, so the new design's window is shown before the dialog opens
+void CConCadApp::ShowDesignDetailsLater()
+{
+	if (m_pMainWnd != NULL)
+	{
+		m_pMainWnd->PostMessage(WM_COMMAND, IDM_FILEDESIGN);
+	}
+}
+
+//-------------------------------------------------------------------------
+// A new blank design: ask which title block it should use (when set to),
+// remember the choice, then create it (CConCadMultiDoc::OnNewDocument
+// applies it) and open Design Details.
+void CConCadApp::NewBlankDesign()
 {
 	if (m_bStartupDone && CConCadRegistry::GetAskNewTitleBlock())
 	{
@@ -1094,7 +1265,12 @@ void CConCadApp::OnFileNewDesign()
 		}
 	}
 
+	const int before = CountDocuments(m_pDocTemplate);
 	CWinAppEx::OnFileNew();
+	if (CountDocuments(m_pDocTemplate) > before)
+	{
+		ShowDesignDetailsLater();
+	}
 }
 
 //-------------------------------------------------------------------------

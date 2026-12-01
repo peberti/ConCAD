@@ -181,6 +181,16 @@ public:
 	virtual BOOL ProcessMessageFilter(int code, LPMSG lpMsg);
 	void OnMyFileOpen();
 	afx_msg void OnFileNewDesign();
+	afx_msg void OnFileNewFromTemplate();
+
+	// The start dialog: New / New from template / Browse / recent designs
+	void ShowStartDialog(bool bStartup);
+	// A new blank design (asking for the title block when set to)
+	void NewBlankDesign();
+	// A new untitled design from a template file (.cct)
+	void NewDesignFromTemplate(const CString& path);
+	// Open Design Details for the newly created (active) design
+	void ShowDesignDetailsLater();
 
 	//{{AFX_MSG(CConCadApp)
 	afx_msg void OnAppAbout();
