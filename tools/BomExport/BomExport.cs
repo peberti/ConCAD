@@ -11,6 +11,8 @@
 // </BomExport>
 //
 // Exit code 0 = done. Otherwise the message is written to <input.xml>.err.
+// While working, lines "PROGRESS <percent> <text>" are written to standard
+// output (ConCAD shows them in its progress window).
 //
 // Template rules:
 // - {Name} in any cell (or in the page header/footer) is replaced with the
@@ -102,8 +104,21 @@ namespace ConCadBomExport
 			}
 		}
 
+		static void Progress(int percent, string text)
+		{
+			try
+			{
+				Console.Out.WriteLine("PROGRESS " + percent.ToString(CultureInfo.InvariantCulture) + " " + text);
+				Console.Out.Flush();
+			}
+			catch
+			{
+			}
+		}
+
 		static void Run(string inputFile)
 		{
+			Progress(5, "Reading the parts list...");
 			XDocument input = XDocument.Load(inputFile);
 			XElement root = input.Root;
 			string template = (string) root.Attribute("template") ?? "";
@@ -131,13 +146,16 @@ namespace ConCadBomExport
 			{
 				throw new BomException("The BoM template was not found:\r\n" + template);
 			}
+			Progress(10, "Copying the template...");
 			File.Copy(template, output, true);
 			File.SetAttributes(output, FileAttributes.Normal);
 
 			using (ZipArchive zip = ZipFile.Open(output, ZipArchiveMode.Update))
 			{
 				Fill(zip);
+				Progress(85, "Saving the workbook...");
 			}
+			Progress(100, "Done");
 		}
 
 		// ---- The workbook
@@ -146,6 +164,7 @@ namespace ConCadBomExport
 		{
 			// Shared strings: keep the texts as written (the item row needs
 			// its {BOM_...} tokens), substitute the variables in the others
+			Progress(20, "Filling in the design variables...");
 			XDocument sst = LoadPart(zip, "xl/sharedStrings.xml");
 			List<string> raw = new List<string>();
 			if (sst != null)
@@ -176,9 +195,12 @@ namespace ConCadBomExport
 			XDocument rels = LoadPart(zip, "xl/_rels/workbook.xml.rels");
 
 			bool found = false;
-			foreach (XElement sheet in workbook.Root.Descendants(S + "sheet"))
+			List<XElement> sheets = workbook.Root.Descendants(S + "sheet").ToList();
+			for (int i = 0; i < sheets.Count; i++)
 			{
+				XElement sheet = sheets[i];
 				string name = (string) sheet.Attribute("name") ?? "";
+				Progress(30 + 50 * i / sheets.Count, "Filling in sheet " + name + "...");
 				string rid = (string) sheet.Attribute(R + "id") ?? "";
 				XElement rel = rels == null ? null : rels.Root.Elements(PR + "Relationship")
 					.FirstOrDefault(r => (string) r.Attribute("Id") == rid);
@@ -215,6 +237,7 @@ namespace ConCadBomExport
 				XElement after = workbook.Root.Element(S + "definedNames") ?? workbook.Root.Element(S + "sheets");
 				after.AddAfterSelf(calcPr);
 			}
+			Progress(80, "Updating the workbook...");
 			calcPr.SetAttributeValue("fullCalcOnLoad", "1");
 			SavePart(zip, "xl/workbook.xml", workbook);
 			RemoveCalcChain(zip, rels);

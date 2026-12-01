@@ -264,10 +264,74 @@ static CString ReadUtf8(const CString& path)
 	return CString(CA2W(data, CP_UTF8));
 }
 
-// Run tools/BomExport; empty result = done, else the error message
-static CString RunHelper(const CString& templ, const CString& output,
-	const std::vector<CDlgExportBom::Item>& items, const CDlgExportBom::TokenList& tokens)
+//-------------------------------------------------------------------------
+// The progress window while BomExport runs
+
+class CBomProgress: public CDialog
 {
+public:
+	CBomProgress() : m_cancelled(false), m_started(false)
+	{
+	}
+	bool m_cancelled;
+
+	void Open()
+	{
+		Create(IDD_BOM_PROGRESS, AfxGetMainWnd());
+		// Moving until BomExport tells how far it is (an older one never does)
+		CWnd* bar = GetDlgItem(IDC_BOM_PROGRESS_BAR);
+		bar->ModifyStyle(0, PBS_MARQUEE);
+		bar->SendMessage(PBM_SETMARQUEE, TRUE, 30);
+		ShowWindow(SW_SHOW);
+		UpdateWindow();
+	}
+
+	// One "PROGRESS <percent> <text>" line from BomExport
+	void Line(CString line)
+	{
+		line.Trim();
+		if (line.Left(9) != _T("PROGRESS "))
+		{
+			return;
+		}
+		line = line.Mid(9);
+		const int percent = _ttoi(line);
+		const int space = line.Find(_T(' '));
+		CWnd* bar = GetDlgItem(IDC_BOM_PROGRESS_BAR);
+		if (!m_started)
+		{
+			m_started = true;
+			bar->SendMessage(PBM_SETMARQUEE, FALSE, 0);
+			bar->ModifyStyle(PBS_MARQUEE, 0);
+			bar->SendMessage(PBM_SETRANGE32, 0, 100);
+		}
+		bar->SendMessage(PBM_SETPOS, max(0, min(100, percent)));
+		if (space > 0)
+		{
+			SetDlgItemText(IDC_BOM_PROGRESS_TEXT, line.Mid(space + 1));
+		}
+	}
+
+private:
+	bool m_started;
+
+	virtual void OnOK()
+	{
+	}
+	virtual void OnCancel()
+	{
+		m_cancelled = true;
+		SetDlgItemText(IDC_BOM_PROGRESS_TEXT, _T("Cancelling..."));
+		GetDlgItem(IDCANCEL)->EnableWindow(FALSE);
+	}
+};
+
+// Run tools/BomExport; empty result = done, else the error message
+// ("cancelled" set when the user stopped it)
+static CString RunHelper(const CString& templ, const CString& output,
+	const std::vector<CDlgExportBom::Item>& items, const CDlgExportBom::TokenList& tokens, bool& cancelled)
+{
+	cancelled = false;
 	const CString exe = CConCadApp::FindTool(_T("BomExport.exe"), _T("BomExport"));
 	if (exe.IsEmpty())
 	{
@@ -298,24 +362,116 @@ static CString RunHelper(const CString& templ, const CString& output,
 		return _T("The temporary file could not be written:\r\n") + input;
 	}
 
+	// BomExport's standard output (its progress lines) comes through a pipe
+	SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
+	HANDLE readPipe = NULL, writePipe = NULL;
+	if (!CreatePipe(&readPipe, &writePipe, &sa, 0))
+	{
+		readPipe = writePipe = NULL;
+	}
+	else
+	{
+		SetHandleInformation(readPipe, HANDLE_FLAG_INHERIT, 0);
+	}
+
 	CString cmd;
 	cmd.Format(_T("\"%s\" \"%s\""), (LPCTSTR) exe, (LPCTSTR) input);
 	STARTUPINFO si = { sizeof(si) };
+	if (writePipe != NULL)
+	{
+		si.dwFlags = STARTF_USESTDHANDLES;
+		si.hStdInput = NULL;
+		si.hStdOutput = writePipe;
+		si.hStdError = writePipe;
+	}
 	PROCESS_INFORMATION pi = {};
 	CString error;
-	BOOL started = CreateProcess(exe, cmd.GetBuffer(), NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
+	BOOL started = CreateProcess(exe, cmd.GetBuffer(), NULL, NULL, writePipe != NULL, CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
 	cmd.ReleaseBuffer();
+	if (writePipe != NULL)
+	{
+		CloseHandle(writePipe); // only BomExport writes to it now
+	}
 	if (!started)
 	{
 		error.Format(_T("The BoM export program could not be started (error %u)."), GetLastError());
 	}
 	else
 	{
-		CWaitCursor wait;
-		DWORD code = 1;
-		if (WaitForSingleObject(pi.hProcess, 120000) != WAIT_OBJECT_0)
+		// Wait, keeping ConCAD painted but not usable
+		CWnd* pMain = AfxGetMainWnd();
+		CBomProgress progress;
+		progress.Open();
+		pMain->EnableWindow(FALSE);
+
+		CStringA pending;
+		const DWORD start = GetTickCount();
+		bool done = false, quit = false, timeout = false;
+		while (!done)
 		{
-			TerminateProcess(pi.hProcess, 1);
+			const DWORD wait = MsgWaitForMultipleObjects(1, &pi.hProcess, FALSE, 100, QS_ALLINPUT);
+			done = wait == WAIT_OBJECT_0;
+
+			// The progress lines written so far
+			DWORD avail = 0;
+			while (readPipe != NULL && PeekNamedPipe(readPipe, NULL, 0, NULL, &avail, NULL) && avail > 0)
+			{
+				char buffer[512];
+				DWORD got = 0;
+				if (!ReadFile(readPipe, buffer, min(avail, (DWORD) sizeof(buffer)), &got, NULL) || got == 0)
+				{
+					break;
+				}
+				pending += CStringA(buffer, got);
+				int eol;
+				while ((eol = pending.Find('\n')) >= 0)
+				{
+					progress.Line(CString(CA2W(pending.Left(eol), CP_UTF8)));
+					pending = pending.Mid(eol + 1);
+				}
+			}
+
+			MSG msg;
+			while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+			{
+				if (msg.message == WM_QUIT)
+				{
+					PostQuitMessage((int) msg.wParam);
+					quit = true;
+					break;
+				}
+				if (!progress.IsDialogMessage(&msg))
+				{
+					TranslateMessage(&msg);
+					DispatchMessage(&msg);
+				}
+			}
+			if (!done && (quit || progress.m_cancelled))
+			{
+				TerminateProcess(pi.hProcess, 1);
+				WaitForSingleObject(pi.hProcess, 5000);
+				cancelled = true;
+				break;
+			}
+			if (!done && GetTickCount() - start > 120000)
+			{
+				TerminateProcess(pi.hProcess, 1);
+				WaitForSingleObject(pi.hProcess, 5000);
+				timeout = true;
+				break;
+			}
+		}
+		pMain->EnableWindow(TRUE);
+		progress.DestroyWindow();
+		pMain->SetForegroundWindow();
+
+		DWORD code = 1;
+		if (cancelled)
+		{
+			DeleteFile(output); // half written
+		}
+		else if (timeout)
+		{
 			error = _T("The BoM export did not finish within 2 minutes.");
 		}
 		else if (GetExitCodeProcess(pi.hProcess, &code) && code != 0)
@@ -328,6 +484,10 @@ static CString RunHelper(const CString& templ, const CString& output,
 		}
 		CloseHandle(pi.hThread);
 		CloseHandle(pi.hProcess);
+	}
+	if (readPipe != NULL)
+	{
+		CloseHandle(readPipe);
 	}
 	DeleteFile(input);
 	DeleteFile(input + _T(".err"));
@@ -380,7 +540,13 @@ void CDlgExportBom::Export(CConCadMultiDoc* pDesign)
 		return;
 	}
 
-	const CString error = RunHelper(dlg.m_template, dlg.m_output, items, tokens);
+	bool cancelled = false;
+	const CString error = RunHelper(dlg.m_template, dlg.m_output, items, tokens, cancelled);
+	if (cancelled)
+	{
+		CLog::Write(_T("BoM export to %s cancelled"), (LPCTSTR) dlg.m_output);
+		return;
+	}
 	if (!error.IsEmpty())
 	{
 		CLog::Write(_T("BoM export to %s failed: %s"), (LPCTSTR) dlg.m_output, (LPCTSTR) error);

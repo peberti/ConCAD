@@ -94,13 +94,24 @@ void CConCadView::OnFindFind()
 			theFoundString = pointer->Find(FindString);
 			if (theFoundString != "")
 			{
-				TCHAR buffer[STRLEN];
-				buffer[0] = '\0';
-				_tcscpy_s(buffer, pointer->GetName());
-				_tcscat_s(buffer, _T(": "));
-				_tcscat_s(buffer, theFoundString);
-				pDoc->GetSheet(i)->Add(new CDrawError(pDoc->GetSheet(i), pointer->m_point_a, CurrentError++));
-				theERCListBox.AddString(buffer);
+				// A module's fields are not drawn and have no position:
+				// mark one of the module's drawn objects instead
+				CDPoint at = pointer->m_point_a;
+				if (pointer->GetType() == xModuleInfo && pointer->m_group != 0)
+				{
+					for (drawingIterator m = pDoc->GetSheet(i)->GetDrawingBegin(); m != pDoc->GetSheet(i)->GetDrawingEnd(); ++m)
+					{
+						if ((*m)->m_group == pointer->m_group && !(*m)->IsConstruction())
+						{
+							at = (*m)->m_point_a;
+							break;
+						}
+					}
+				}
+				theFoundString.Replace(_T("\r\n"), _T(" "));
+				theFoundString.Replace(_T("\n"), _T(" "));
+				pDoc->GetSheet(i)->Add(new CDrawError(pDoc->GetSheet(i), at, CurrentError++));
+				theERCListBox.AddString(pointer->GetName() + _T(": ") + theFoundString);
 			}
 
 			++it;

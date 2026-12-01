@@ -976,6 +976,26 @@ static CString FileNamePart(const CString& path)
 	return path.Mid(sep + 1);
 }
 
+// A working copy made by File -> Edit File ("Name-working.con", or
+// "Name_<ver>_working.con" from older builds)
+static bool IsWorkingCopy(const CString& path)
+{
+	return VersionBasePath(path) != StripExtension(path);
+}
+
+// Move a file to the Recycle Bin (so a mistake can be undone)
+static bool RecycleFile(const CString& path)
+{
+	// SHFileOperation wants a double-NUL terminated list
+	CString from = path + _T('\0');
+	SHFILEOPSTRUCT op = {};
+	op.hwnd = AfxGetMainWnd()->GetSafeHwnd();
+	op.wFunc = FO_DELETE;
+	op.pFrom = from;
+	op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+	return SHFileOperation(&op) == 0 && !op.fAnyOperationsAborted;
+}
+
 /////////////////////////////////////////////////////////////////////////////
 // CDlgCreateVersion - asks for the version string, shows the resulting file
 
@@ -1227,6 +1247,7 @@ void CConCadMultiDoc::OnFileCreateVersion()
 		pTable->SetVisible(true);
 	}
 
+	const CString sOldPath = GetPathName();
 	if (!DoSave(dlg.GetTargetPath(), TRUE))
 	{
 		SetVersionFields(sOldRevision, sOldDate, false, oldHistory);
@@ -1240,6 +1261,24 @@ void CConCadMultiDoc::OnFileCreateVersion()
 		}
 		UpdateAllViews(NULL);
 		return;
+	}
+
+	// The version now holds everything the working copy had: the working
+	// copy goes (to the Recycle Bin).  Only "...-working" files - a design
+	// that is not a working copy is kept.
+	if (IsWorkingCopy(sOldPath) && sOldPath.CompareNoCase(GetPathName()) != 0
+		&& GetFileAttributes(sOldPath) != INVALID_FILE_ATTRIBUTES)
+	{
+		if (RecycleFile(sOldPath))
+		{
+			CLog::Write(_T("Create Version: working copy %s moved to the Recycle Bin"), (LPCTSTR) sOldPath);
+		}
+		else
+		{
+			CLog::Write(_T("Create Version: working copy %s could not be removed"), (LPCTSTR) sOldPath);
+			AfxMessageBox(_T("The version was saved, but the working copy could not be removed:\n\n")
+				+ sOldPath, MB_ICONEXCLAMATION);
+		}
 	}
 	UpdateAllViews(NULL);
 }

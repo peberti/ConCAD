@@ -96,4 +96,8 @@ public:
 	// Replace {field} references by the module's values (case-insensitive);
 	// other {tokens} are left for the design variables
 	CString Resolve(const CString &s) const;
+
+	// Find: the module's fields (Name, Partnumber, Type, ...) as shown,
+	// i.e. with {tokens} resolved
+	virtual CString Find(const TCHAR *theSearchString);
 };

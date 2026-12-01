@@ -588,6 +588,9 @@
 #define IDC_BOM_FOLDER_BROWSE           40086
 #define IDC_BOM_OPEN                    40087
 #define IDC_BOM_VARIABLES               40437
+#define IDD_BOM_PROGRESS                201
+#define IDC_BOM_PROGRESS_TEXT           40446
+#define IDC_BOM_PROGRESS_BAR            40447
 #define IDC_FN_DRAWING                  40438
 #define IDC_FN_BOM                      40439
 #define IDC_FN_DEFAULTS                 40440
@@ -677,9 +680,9 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
-#define _APS_NEXT_RESOURCE_VALUE        201
+#define _APS_NEXT_RESOURCE_VALUE        202
 #define _APS_NEXT_COMMAND_VALUE         32936
-#define _APS_NEXT_CONTROL_VALUE         40446
+#define _APS_NEXT_CONTROL_VALUE         40448
 #define _APS_NEXT_SYMED_VALUE           114
 #endif
 #endif

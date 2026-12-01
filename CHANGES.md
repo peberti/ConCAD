@@ -596,6 +596,12 @@ Released versions of a design are frozen as separate, write-protected files.
   from older builds, `Name_1.0_working.con`, likewise give `Name_1.1.con`.
   From a file not named `…-working` / `…_working`, the whole file name is
   the base.
+- Once the version is saved, the **working copy it was made from is moved
+  to the Recycle Bin** (its autosave goes too): the version holds
+  everything it had, and File → Edit File makes a fresh one. Only working
+  copies (`…-working.con` / `…_working.con`) are removed; creating a
+  version from any other file keeps that file. If it cannot be removed
+  (e.g. open elsewhere), a message says so; the version is saved anyway.
 
 On a write-protected version only viewing and output work: zoom/pan, Find,
 Select All + Copy, print, export (image/PDF), netlist/BOM/SPICE/VHDL, Save
@@ -2155,6 +2161,64 @@ Files: `src/StartDlg.{h,cpp}` (new), `src/ConCad.{h,cpp}`
 
 ---
 
+## 57. BoM export progress window
+
+File → Export BoM to Excel used to freeze ConCAD behind a wait cursor
+while `BomExport.exe` filled the template. Now a small **Exporting BoM**
+window shows what the helper is doing (reading the parts list, copying
+the template, filling in the variables, each sheet, saving) with a
+progress bar, and ConCAD keeps repainting meanwhile (the main window is
+disabled until the export ends). **Cancel** stops the helper and deletes
+the half-written workbook; nothing else happens (no message box).
+
+The helper writes `PROGRESS <percent> <text>` lines to standard output;
+ConCAD reads them through a pipe. An older `BomExport.exe` that prints
+nothing still works - the bar just keeps moving (marquee) until it is
+done. The 2-minute time-out is unchanged.
+
+Files: `src/ExportBom.cpp` (`CBomProgress`, `RunHelper`),
+`tools/BomExport/BomExport.cs` (`Progress`; build.bat / the installer rebuild the exe),
+`src/ConCad.rc`, `src/resource.h` (`IDD_BOM_PROGRESS` = 201,
+`IDC_BOM_PROGRESS_TEXT` = 40446, `IDC_BOM_PROGRESS_BAR` = 40447).
+
+---
+
+## 58. Toolbar: Export BoM next to Export PDF
+
+The **Export BoM to Excel** button on the File toolbar moved from the end
+(after Design Details) to right after **Export as PDF**. The images in
+`res/Toolbar.bmp` were reordered to match. MFC remembers each toolbar's
+buttons in the registry and would keep the old order, so the saved button
+lists (`Workspace\MFCToolBar-*`) are cleared once on the first start
+(`Settings\ToolbarButtons` = 1); toolbar positions are kept.
+
+Files: `src/ConCad.rc` (`IDR_MAINFRAME` toolbar), `src/res/Toolbar.bmp`,
+`src/ConCad.cpp` (`ResetOldToolbarButtons`).
+
+---
+
+## 59. Find searches module fields and variable values
+
+**Find** (Ctrl+F) used to look only at the raw text of symbols' fields,
+labels, pins, power symbols and text. Now it also finds:
+
+- **Module fields** - Name, Partnumber, Type and the module's own
+  parameters of every placed module, as shown (tokens resolved). The hit
+  reads `Module: <name>, Partnumber: <value>`; the marker sits on one of
+  the module's drawn objects (the field record itself has no position).
+- **Text showing variables** - free text and note text that contain
+  `{Name}` tokens are matched on what is shown (module parameters, then
+  design variables), as well as on the raw `{Name}` text. Labels/bus names
+  are not token-resolved, so they are matched as typed, as before.
+
+The result list no longer goes through a fixed-size buffer (a very long
+hit could overflow it).
+
+Files: `src/Menu.cpp` (`OnFindFind`), `src/DrawModuleInfo.{h,cpp}`
+(`Find`), `src/DrawText.cpp`, `src/DrawNoteText.cpp`.
+
+---
+
 ## File-format compatibility
 
 All changes are **additive** to the XML `.dsn` format. Files saved by
@@ -2694,3 +2758,22 @@ XML-saved files.
     Recent → double-click opens it; Close → no design. Ctrl+N: the same
     dialog titled "New Design". Starting by double-clicking a .con opens it
     directly without the dialog.
+72. **BoM progress** - File → Export BoM to Excel → Export: an "Exporting
+    BoM" window shows the steps and a filling bar, then Excel opens as
+    before. Again, and press Cancel (or Esc) quickly: the window closes,
+    no file is left, ConCAD is usable. A broken template still gives the
+    error message.
+73. **Working copy removed** - open a version, File → Edit File (gives
+    `Name-working.con`), change something, File → Create Version: the
+    new `Name_<ver>.con` is open write-protected and `Name-working.con`
+    is gone from the folder (it is in the Recycle Bin). Create Version
+    from a plain `Name.con`: `Name.con` stays.
+74. **BoM button** - start ConCAD (an install that already had the old
+    toolbar): the File toolbar reads New, Open, Save, PDF, BoM | Cut, Copy,
+    Paste | Print | Design Details, each with its own icon and tooltip;
+    the toolbars are where they were.
+75. **Find in modules / variables** - place a module with Partnumber
+    123-456; Ctrl+F "123-4": the list shows "Module: <name>, Partnumber:
+    123-456" and the marker is on the module. Put a text "{Title}" on a
+    sheet; Find a word from the Title: the text is found (also "{Title}"
+    itself).

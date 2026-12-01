@@ -185,6 +185,32 @@ CDrawingObject* CDrawModuleInfo::Store()
 	return NewObject;
 }
 
+// Look for a (lower case) search string in the module's fields; the hit
+// reads "<module name>, <field>: <value>"
+CString CDrawModuleInfo::Find(const TCHAR *theSearchString)
+{
+	const CString name = m_fields.empty() ? CString() : m_pDesign->ResolveText(Resolve(m_fields[0].value), m_group);
+	for (size_t i = 0; i < m_fields.size(); i++)
+	{
+		const CString value = m_pDesign->ResolveText(Resolve(m_fields[i].value), m_group);
+		CString lower = value;
+		lower.MakeLower();
+		CString raw = m_fields[i].value;
+		raw.MakeLower();
+		if (lower.Find(theSearchString) != -1 || raw.Find(theSearchString) != -1)
+		{
+			CString hit = name;
+			hit.Trim();
+			if (i > 0 || hit.IsEmpty())
+			{
+				hit += (hit.IsEmpty() ? CString() : CString(_T(", "))) + m_fields[i].name + _T(": ") + value;
+			}
+			return hit;
+		}
+	}
+	return CString();
+}
+
 CString CDrawModuleInfo::Resolve(const CString &s) const
 {
 	if (s.Find(_T('{')) < 0)

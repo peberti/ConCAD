@@ -429,6 +429,52 @@ static void ResetOldToolbarLayout(CWinApp* pApp)
 	pApp->WriteProfileInt(_T("Settings"), _T("WorkspaceLayout"), WORKSPACE_LAYOUT);
 }
 
+//-------------------------------------------------------------------------
+// MFC keeps each toolbar's buttons in the registry (Workspace\MFCToolBar-*)
+// and, when only the order in the resource changed, keeps the saved order.
+// Bump TOOLBAR_BUTTONS when buttons are moved so the new order shows; the
+// docking layout (Pane-*, BasePane-*, DockingManager-*) is kept.
+//   1: Export BoM moved next to Export PDF
+static void ResetOldToolbarButtons(CWinApp* pApp)
+{
+	const int TOOLBAR_BUTTONS = 1;
+	if (pApp->GetProfileInt(_T("Settings"), _T("ToolbarButtons"), 0) >= TOOLBAR_BUTTONS)
+	{
+		return;
+	}
+
+	HKEY hApp = pApp->GetAppRegistryKey();
+	if (hApp != NULL)
+	{
+		HKEY hWorkspace = NULL;
+		if (RegOpenKeyEx(hApp, _T("Workspace"), 0, KEY_READ | KEY_WRITE, &hWorkspace) == ERROR_SUCCESS)
+		{
+			CStringArray doomed;
+			TCHAR name[256];
+			for (DWORD i = 0;; i++)
+			{
+				DWORD len = _countof(name);
+				if (RegEnumKeyEx(hWorkspace, i, name, &len, NULL, NULL, NULL, NULL) != ERROR_SUCCESS)
+				{
+					break;
+				}
+				if (CString(name).Left(11) == _T("MFCToolBar-"))
+				{
+					doomed.Add(name);
+				}
+			}
+			for (int i = 0; i < doomed.GetSize(); i++)
+			{
+				SHDeleteKey(hWorkspace, doomed[i]);
+			}
+			RegCloseKey(hWorkspace);
+			CLog::Write(_T("Workspace: reset %d saved toolbar button lists"), (int)doomed.GetSize());
+		}
+		RegCloseKey(hApp);
+	}
+	pApp->WriteProfileInt(_T("Settings"), _T("ToolbarButtons"), TOOLBAR_BUTTONS);
+}
+
 BOOL CConCadApp::InitInstance()
 {
 
@@ -527,6 +573,7 @@ BOOL CConCadApp::InitInstance()
 
 	// The menu bar is now an MFC pane; forget toolbar layouts saved without it
 	ResetOldToolbarLayout(this);
+	ResetOldToolbarButtons(this);
 
 	CPane::m_bHandleMinSize = true;
 

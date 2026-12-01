@@ -48,7 +48,24 @@ CString CDrawText::Find(const TCHAR *theSearchString)
 	HoldString.MakeLower();
 
 	// Now look for the search string in this string
-	return (HoldString.Find(theSearchString) != -1) ? str : "";
+	if (HoldString.Find(theSearchString) != -1)
+	{
+		return str;
+	}
+
+	// ... and in the text as shown: {tokens} replaced by the module's
+	// parameters and the design variables (as Paint does)
+	if ((xtype == xText || xtype == xTextEx || xtype == xTextEx2) && str.Find(_T('{')) >= 0)
+	{
+		const CString shown = m_pDesign->ResolveText(str, m_group);
+		HoldString = shown;
+		HoldString.MakeLower();
+		if (HoldString.Find(theSearchString) != -1)
+		{
+			return shown;
+		}
+	}
+	return "";
 }
 
 void CDrawText::NewOptions()
