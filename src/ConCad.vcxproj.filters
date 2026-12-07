@@ -349,6 +349,9 @@
     <ClCompile Include="EditDlgModuleEdit.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="EditDlgImageEdit.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Paint.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -721,6 +724,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="EditDlgModuleEdit.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="EditDlgImageEdit.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="OptionsSheets.h">

@@ -74,6 +74,7 @@ void CEditToolbar::Create(CWnd *pParent)
 	m_HierarchicalEdit.Create();
 	m_NoteTextEdit.Create();
 	m_ModuleEdit.Create();
+	m_ImageEdit.Create();
 
 	setDlg(&m_NoTool);
 

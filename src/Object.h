@@ -805,6 +805,10 @@ class CDrawMetaFile: public CDrawRectOutline
 {
 	hMETAFILE m_metafile;
 
+	// Resizing keeps the width : height ratio (Tool Options "Lock aspect
+	// ratio"; saved as lock="1", new images start locked)
+	bool m_lock_aspect;
+
 public:
 	virtual ObjType GetType();
 	virtual void TagResources();
@@ -823,6 +827,35 @@ public:
 	bool setImageFile(const TCHAR *filename);
 	bool setBitmap(CBitmap &bitmap);
 	void determineSize(CDC &dc);
+
+	// Shrink the box of an SVG picture to the area it is actually drawn in
+	// (centred, aspect ratio kept), so clicks on the empty margins of a box
+	// with another aspect ratio do not select it
+	void FitBoxToSvg();
+
+	virtual BOOL CanEdit()
+	{
+		return TRUE;
+	}
+	virtual void BeginEdit(BOOL re_edit);
+	virtual void EndEdit();
+	virtual void MoveField(int w, CDPoint r);
+
+	// Size in mm (the top-left corner stays where it is)
+	double GetWidthMM() const;
+	double GetHeightMM() const;
+	void SetSizeMM(double width, double height);
+	// SVG pictures always keep their aspect ratio (they are drawn uniformly
+	// scaled), so they count as locked whatever m_lock_aspect says
+	bool IsAspectLocked() const
+	{
+		return m_lock_aspect || IsSvg();
+	}
+	bool IsSvg() const;
+	void SetAspectLocked(bool lock)
+	{
+		m_lock_aspect = lock;
+	}
 
 	// This is used for the construction of this object
 	CDrawMetaFile(CConCadDoc *pDesign);

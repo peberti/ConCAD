@@ -40,6 +40,7 @@ CDrawMetaFile::CDrawMetaFile(CConCadDoc *pDesign) :
 	m_metafile = -1;
 	m_point_a = CDPoint(30, 30);
 	m_point_b = CDPoint(130, 130);
+	m_lock_aspect = true;
 }
 
 CDrawMetaFile::~CDrawMetaFile()
@@ -214,6 +215,7 @@ void CDrawMetaFile::Load(CStream& archive)
 	m_point_b = ReadPoint(archive);
 	archive >> m_metafile;
 	m_metafile = m_pDesign->GetOptions()->GetNewMetaFileNumber(m_metafile);
+	m_lock_aspect = false;
 }
 
 const TCHAR* CDrawMetaFile::GetXMLTag()
@@ -229,6 +231,11 @@ void CDrawMetaFile::SaveXML(CXMLWriter &xml)
 	xml.addAttribute(_T("a"), CDPoint(m_point_a));
 	xml.addAttribute(_T("b"), CDPoint(m_point_b));
 	xml.addAttribute(_T("id"), m_metafile);
+	if (m_lock_aspect)
+	{
+		// Only when locked: older builds ignore it
+		xml.addAttribute(_T("lock"), 1);
+	}
 
 	xml.closeTag();
 
@@ -240,6 +247,284 @@ void CDrawMetaFile::LoadXML(CXMLReader &xml)
 	xml.getAttribute(_T("b"), m_point_b);
 	xml.getAttribute(_T("id"), m_metafile);
 	m_metafile = m_pDesign->GetOptions()->GetNewMetaFileNumber(m_metafile);
+
+	int lock = 0;
+	m_lock_aspect = xml.getAttribute(_T("lock"), lock) && lock != 0;
+
+	// Older files may hold an SVG in a box of another aspect ratio; the
+	// picture is drawn centred in it, so this does not move anything
+	FitBoxToSvg();
+}
+
+bool CDrawMetaFile::IsSvg() const
+{
+	if (m_metafile == -1)
+	{
+		return false;
+	}
+	CTCImage *pImage = m_pDesign->GetOptions()->GetImage(m_metafile);
+	return pImage != NULL && pImage->GetType() == _T("SVG");
+}
+
+void CDrawMetaFile::FitBoxToSvg()
+{
+	if (!IsSvg())
+	{
+		return;
+	}
+	double svg_w = 0, svg_h = 0;
+	CImageSvg *pSvg = static_cast<CImageSvg*> (m_pDesign->GetOptions()->GetImage(m_metafile));
+	if (!pSvg->GetNaturalSize(svg_w, svg_h) || svg_w <= 0 || svg_h <= 0)
+	{
+		return;
+	}
+
+	CDRect rect(m_point_a.x, m_point_a.y, m_point_b.x, m_point_b.y);
+	rect.NormalizeRect();
+	const double box_w = rect.right - rect.left;
+	const double box_h = rect.bottom - rect.top;
+	if (box_w <= 0 || box_h <= 0)
+	{
+		return;
+	}
+
+	// Same fit as the SVG renderer: uniform scale, centred
+	const double s = min(box_w / svg_w, box_h / svg_h);
+	const double w = svg_w * s;
+	const double h = svg_h * s;
+	if (fabs(w - box_w) < 1e-6 && fabs(h - box_h) < 1e-6)
+	{
+		return;
+	}
+	const double left = rect.left + (box_w - w) / 2;
+	const double top = rect.top + (box_h - h) / 2;
+
+	// Keep which of a / b is on which side
+	if (m_point_a.x <= m_point_b.x)
+	{
+		m_point_a.x = left;
+		m_point_b.x = left + w;
+	}
+	else
+	{
+		m_point_b.x = left;
+		m_point_a.x = left + w;
+	}
+	if (m_point_a.y <= m_point_b.y)
+	{
+		m_point_a.y = top;
+		m_point_b.y = top + h;
+	}
+	else
+	{
+		m_point_b.y = top;
+		m_point_a.y = top + h;
+	}
+}
+
+// Selected with the edit tool: show the size / aspect lock panel
+void CDrawMetaFile::BeginEdit(BOOL re_edit)
+{
+	m_segment = 1;
+	if (re_edit)
+	{
+		g_EditToolBar.m_ImageEdit.Open(m_pDesign, this);
+	}
+}
+
+void CDrawMetaFile::EndEdit()
+{
+	Display();
+	if (g_EditToolBar.m_pCurrentTool == &g_EditToolBar.m_ImageEdit && g_EditToolBar.m_ImageEdit.getObject() == this)
+	{
+		g_EditToolBar.m_ImageEdit.Close();
+	}
+}
+
+double CDrawMetaFile::GetWidthMM() const
+{
+	return CDPoint::makeXMLUnits(fabs(m_point_b.x - m_point_a.x));
+}
+
+double CDrawMetaFile::GetHeightMM() const
+{
+	return CDPoint::makeXMLUnits(fabs(m_point_b.y - m_point_a.y));
+}
+
+void CDrawMetaFile::SetSizeMM(double width, double height)
+{
+	Display();
+
+	const double w = CDPoint::unmakeXMLUnits(width);
+	const double h = CDPoint::unmakeXMLUnits(height);
+
+	// Keep the top-left corner, and which of a / b is on which side
+	const double left = min(m_point_a.x, m_point_b.x);
+	const double top = min(m_point_a.y, m_point_b.y);
+	if (m_point_a.x <= m_point_b.x)
+	{
+		m_point_b.x = left + w;
+	}
+	else
+	{
+		m_point_a.x = left + w;
+	}
+	if (m_point_a.y <= m_point_b.y)
+	{
+		m_point_b.y = top + h;
+	}
+	else
+	{
+		m_point_a.y = top + h;
+	}
+	FitBoxToSvg();
+
+	Display();
+}
+
+// Dragging a handle: with the aspect ratio locked a corner handle scales
+// the image about the opposite corner, and a side handle scales it about
+// the middle of the opposite side
+void CDrawMetaFile::MoveField(int w, CDPoint r)
+{
+	CDRect rect(m_point_a.x, m_point_a.y, m_point_b.x, m_point_b.y);
+	rect.NormalizeRect();
+	const double old_w = rect.right - rect.left;
+	const double old_h = rect.bottom - rect.top;
+
+	if (!IsAspectLocked() || w == 11 || w == CRectTracker::hitMiddle || old_w <= 0 || old_h <= 0)
+	{
+		CDrawRectOutline::MoveField(w, r);
+		g_EditToolBar.m_ImageEdit.Refresh(this);
+		return;
+	}
+
+	const double ratio = old_h / old_w;
+	const double min_size = 1.0; // one drawing unit (0.2 mm)
+	double nw = old_w;
+	double nh = old_h;
+
+	switch (w)
+	{
+		case CRectTracker::hitTopLeft:
+			nw -= r.x;
+			nh -= r.y;
+			break;
+		case CRectTracker::hitTopRight:
+			nw += r.x;
+			nh -= r.y;
+			break;
+		case CRectTracker::hitBottomRight:
+			nw += r.x;
+			nh += r.y;
+			break;
+		case CRectTracker::hitBottomLeft:
+			nw -= r.x;
+			nh += r.y;
+			break;
+		case CRectTracker::hitLeft:
+			nw -= r.x;
+			break;
+		case CRectTracker::hitRight:
+			nw += r.x;
+			break;
+		case CRectTracker::hitTop:
+			nh -= r.y;
+			break;
+		case CRectTracker::hitBottom:
+			nh += r.y;
+			break;
+		default:
+			return;
+	}
+
+	// The dimension that changed most (relative to the image) decides
+	const bool by_width = w == CRectTracker::hitLeft || w == CRectTracker::hitRight
+		|| (w != CRectTracker::hitTop && w != CRectTracker::hitBottom && fabs(nw - old_w) * ratio >= fabs(nh - old_h));
+	if (by_width)
+	{
+		nw = max(nw, min_size);
+		nh = nw * ratio;
+	}
+	else
+	{
+		nh = max(nh, min_size);
+		nw = nh / ratio;
+	}
+
+	Display();
+
+	CDRect n = rect;
+	switch (w)
+	{
+		case CRectTracker::hitTopLeft:
+			n.left = rect.right - nw;
+			n.top = rect.bottom - nh;
+			break;
+		case CRectTracker::hitTopRight:
+			n.right = rect.left + nw;
+			n.top = rect.bottom - nh;
+			break;
+		case CRectTracker::hitBottomRight:
+			n.right = rect.left + nw;
+			n.bottom = rect.top + nh;
+			break;
+		case CRectTracker::hitBottomLeft:
+			n.left = rect.right - nw;
+			n.bottom = rect.top + nh;
+			break;
+		case CRectTracker::hitLeft:
+		case CRectTracker::hitRight:
+			if (w == CRectTracker::hitLeft)
+			{
+				n.left = rect.right - nw;
+			}
+			else
+			{
+				n.right = rect.left + nw;
+			}
+			n.top = (rect.top + rect.bottom - nh) / 2;
+			n.bottom = n.top + nh;
+			break;
+		case CRectTracker::hitTop:
+		case CRectTracker::hitBottom:
+			if (w == CRectTracker::hitTop)
+			{
+				n.top = rect.bottom - nh;
+			}
+			else
+			{
+				n.bottom = rect.top + nh;
+			}
+			n.left = (rect.left + rect.right - nw) / 2;
+			n.right = n.left + nw;
+			break;
+	}
+
+	if (m_point_a.x < m_point_b.x)
+	{
+		m_point_a.x = n.left;
+		m_point_b.x = n.right;
+	}
+	else
+	{
+		m_point_b.x = n.left;
+		m_point_a.x = n.right;
+	}
+	if (m_point_a.y < m_point_b.y)
+	{
+		m_point_a.y = n.top;
+		m_point_b.y = n.bottom;
+	}
+	else
+	{
+		m_point_b.y = n.top;
+		m_point_a.y = n.bottom;
+	}
+	FitBoxToSvg();
+
+	Display();
+	g_EditToolBar.m_ImageEdit.Refresh(this);
 }
 
 void CDrawMetaFile::Paint(CContext &dc, paint_options options)

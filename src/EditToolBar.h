@@ -38,6 +38,7 @@
 #include "EditDlgHierarchicalEdit.h"
 #include "EditDlgNoteText.h"
 #include "EditDlgModuleEdit.h"
+#include "EditDlgImageEdit.h"
 
 /////////////////////////////////////////////////////////////////////////////
 // CEditToolbar window
@@ -83,6 +84,7 @@ public:
 	CEditDlgHierarchicalEdit	m_HierarchicalEdit;		//Used to edit hierarchical symbols
 	CEditDlgNoteText			m_NoteTextEdit;				//Used to edit multi-line NoteText
 	CEditDlgModuleEdit			m_ModuleEdit;			//Used to edit the parameters of a placed module
+	CEditDlgImageEdit			m_ImageEdit;			//Used to edit the size of an image
 	void changeSelected(CDrawingObject *previous, CDrawingObject *pObject);
 
 	// Generated message map functions

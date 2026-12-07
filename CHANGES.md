@@ -2219,6 +2219,40 @@ Files: `src/Menu.cpp` (`OnFindFind`), `src/DrawModuleInfo.{h,cpp}`
 
 ---
 
+## 60. Tool Options for images: size in mm and aspect lock
+
+Clicking a placed image (Insert Image / pasted picture / SVG) with the
+edit tool now opens a Tool Options panel, like components, wires and
+boxes have:
+
+- **Width (mm)** / **Height (mm)** - the image's size. A typed value
+  (decimal point or comma) is applied on Enter or when the field loses
+  focus; the top-left corner stays put. Each change is one undo step.
+- **Lock aspect ratio** - with the tick on, typing one dimension changes
+  the other in proportion, and dragging a handle keeps the shape: a
+  corner handle scales about the opposite corner, a side handle about the
+  middle of the opposite side. With it off, handles stretch freely as
+  before (Ctrl still fixes the ratio for a corner drag).
+- The fields follow along while the image is resized with the mouse.
+
+New images start **locked**; images in existing files start unlocked
+(their behaviour is unchanged). The flag is saved as `lock="1"` on
+`<METAFILE>`, only when locked.
+
+**SVG pictures** are always drawn uniformly scaled and centred, so they
+are always aspect-locked (the tick is shown on and greyed out) and their
+box is shrunk to the drawn area - on load, after a handle drag and after
+a typed size. Before, an SVG whose box had another aspect ratio (e.g.
+stretched before the lock existed) left empty margins inside the box, and
+clicking there selected the picture. Fitting the box on load does not move
+the drawing, so pins placed against it stay aligned.
+
+Files: `src/EditDlgImageEdit.{h,cpp}` (new), `src/DrawMetafile.cpp`,
+`src/Object.h` (`CDrawMetaFile`), `src/EditToolBar.{h,cpp}`,
+`src/ConCad.rc` / `src/resource.h` (`IDD_IMAGE_EDIT`).
+
+---
+
 ## File-format compatibility
 
 All changes are **additive** to the XML `.dsn` format. Files saved by
@@ -2228,7 +2262,7 @@ following sense:
 - New elements (`<USERTOKEN>`, `<CABLE>`, `<CONNECTOR>`,
   `<TITLEBLOCK_SVG>`, `<GROUP>`, `<MODULEINFO>`, the new `use_color`/`color` attributes on
   `<SYMBOL>`, wires/cables/lines, `<POLYGON>` and rectangles/ellipses,
-  `write_protected` on `<TinyCADSheets>`, `type='SVG'` on `<IMAGE>`) are emitted only when
+  `write_protected` on `<TinyCADSheets>`, `type='SVG'` on `<IMAGE>`, `lock` on `<METAFILE>`) are emitted only when
   the corresponding feature is in use.
 - A pre-existing file with no new elements loads unchanged.
 - Saving a file with the new build, then loading it in the new build
@@ -2777,3 +2811,14 @@ XML-saved files.
     123-456" and the marker is on the module. Put a text "{Title}" on a
     sheet; Find a word from the Title: the text is found (also "{Title}"
     itself).
+76. **Image size / aspect lock** - Insert an image, click it: Tool
+    Options shows Width/Height in mm and "Lock aspect ratio" (ticked).
+    Type a width + Enter: the height follows. Drag a corner and a side
+    handle: the shape is kept and the fields update. Untick, drag: the
+    image stretches. Ctrl+Z undoes a typed size. Save, reopen: the tick is
+    kept; an older design's image opens unticked.
+77. **SVG box fits the picture** - Open the `CVC-LTE` symbol (SVG in a
+    box taller than its aspect ratio): the selection box hugs the drawing
+    and clicking just above/below it no longer selects it; the drawing and
+    pins have not moved. The lock tick is greyed out for the SVG; drag a
+    side handle: the picture scales proportionally.

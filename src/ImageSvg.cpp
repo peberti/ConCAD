@@ -44,6 +44,11 @@ CString CImageSvg::GetType()
 	return _T("SVG");
 }
 
+bool CImageSvg::GetNaturalSize(double &w, double &h) const
+{
+	return m_svg.GetNaturalSizePixels(w, h);
+}
+
 CSize CImageSvg::GetSize(CDC &)
 {
 	double w, h;

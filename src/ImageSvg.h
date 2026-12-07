@@ -37,4 +37,7 @@ public:
 
 	// Natural size in pixels (96 dpi)
 	virtual CSize GetSize(CDC &dc);
+
+	// Natural size in pixels without rounding (false if unknown)
+	bool GetNaturalSize(double &w, double &h) const;
 };
