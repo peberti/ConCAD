@@ -430,6 +430,55 @@ void CDragUtils::AddAttachedObjects(CDrawingObject *wire, BOOL wire_move_a, BOOL
 	}
 }
 
+// Place every dragged wire end that is attached to another wire at its
+// point along that wire.  Repeated until nothing changes, so chains of
+// attached wires settle whatever order they are stored in
+void CDragUtils::UpdateAttachedEnds()
+{
+	const int max_passes = 32;
+	for (int pass = 0; pass < max_passes; ++pass)
+	{
+		bool changed = false;
+		for (wireCollection::iterator it = m_draggedWires.begin(); it != m_draggedWires.end(); ++it)
+		{
+			dragWire &w = *it;
+			if (w.m_MoveA && w.m_Attached_LineA != NULL)
+			{
+				CDPoint r = GetAttachedPoint(w.m_Attached_LineA, w.m_Distance_AlongA);
+				if (r != w.m_Object->m_point_a)
+				{
+					w.m_Object->m_point_a = r;
+					changed = true;
+				}
+			}
+			if (w.m_MoveB && w.m_Attached_LineB != NULL)
+			{
+				CDPoint r = GetAttachedPoint(w.m_Attached_LineB, w.m_Distance_AlongB);
+				if (r != w.m_Object->m_point_b)
+				{
+					w.m_Object->m_point_b = r;
+					changed = true;
+				}
+			}
+		}
+		if (!changed)
+		{
+			break;
+		}
+	}
+}
+
+CDPoint CDragUtils::GetAttachedPoint(CDrawingObject *wire, double distance_along) const
+{
+	// A zero-length wire gives no direction (and a NaN distance)
+	if (wire->m_point_a == wire->m_point_b || distance_along != distance_along)
+	{
+		return wire->m_point_a;
+	}
+	CLineUtils l(wire->m_point_a, wire->m_point_b);
+	return l.GetPointOnLine(distance_along, &m_pDesign->m_snap);
+}
+
 // Move any of the objects that are attached to this object...
 //
 void CDragUtils::MoveAttachedObjects(CDrawingObject *wire)
@@ -511,6 +560,28 @@ void CDragUtils::Begin()
 		++it;
 	}
 
+	// The connection points of the selected objects that move as a whole
+	// (components, labels, power symbols...).  A selected wire ending on
+	// one of them must move that end too, even when it lies outside the
+	// selection box: a left-to-right box also selects objects it only
+	// touches, and those move entirely
+	std::set<std::pair<double, double> > shifted_points;
+	it = m_pDesign->GetSelectBegin();
+	while (it != m_pDesign->GetSelectEnd())
+	{
+		CDrawingObject *obj = *it;
+		if (obj->GetType() != xWire && obj->GetType() != xBus && obj->GetType() != xCable)
+		{
+			CActiveNode a;
+			obj->GetActiveListFirst(a);
+			while (obj->GetActive(a))
+			{
+				shifted_points.insert(std::make_pair(a.m_a.x, a.m_a.y));
+			}
+		}
+		++it;
+	}
+
 	// Search for wires which might need one point fixed in place
 	BOOL MoveA, MoveB;
 	it = m_pDesign->GetSelectBegin();
@@ -539,6 +610,20 @@ void CDragUtils::Begin()
 				MoveB = TRUE;
 				AddWiresAtPoint(obj->m_point_a);
 				AddWiresAtPoint(obj->m_point_b);
+			}
+
+			// An end on a pin (etc.) of a selected object follows it
+			if (shifted_points.count(std::make_pair(obj->m_point_a.x, obj->m_point_a.y)))
+				MoveA = TRUE;
+			if (shifted_points.count(std::make_pair(obj->m_point_b.x, obj->m_point_b.y)))
+				MoveB = TRUE;
+
+			// A wire of a module moves with the module as a block (the box
+			// may only have touched the module, which selects all of it)
+			if (m_pDesign->IsInClosedGroup(obj))
+			{
+				MoveA = TRUE;
+				MoveB = TRUE;
 			}
 
 			AddWireToCollection(dragWire(obj, MoveA, MoveB));
@@ -637,16 +722,13 @@ void CDragUtils::Drag(CDPoint r)
 			//			TRACE("Moving %X on B by %lg,%lg\n", (*it_wires).m_Object,r.x,r.y);
 		}
 
-		// (*it_wires).Lock();
-
-		// Now move any attached items to this..
-		if (moved)
-		{
-			MoveAttachedObjects( (*it_wires).m_Object);
-		}
-
 		++it_wires;
 	}
+
+	// Then put the ends that sit on another wire back on it.  This is done
+	// only after every directly moved end has moved: updating them while a
+	// wire was still half moved left ends behind (they were marked done)
+	UpdateAttachedEnds();
 
 	DisplayDraggedWires();
 

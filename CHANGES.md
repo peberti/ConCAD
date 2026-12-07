@@ -2251,6 +2251,38 @@ Files: `src/EditDlgImageEdit.{h,cpp}` (new), `src/DrawMetafile.cpp`,
 `src/Object.h` (`CDrawMetaFile`), `src/EditToolBar.{h,cpp}`,
 `src/ConCad.rc` / `src/resource.h` (`IDD_IMAGE_EDIT`).
 
+## 61. Fix: wire ends left behind when dragging a selection
+
+Dragging a selection of components and wires sometimes left wire ends
+where they were - even with everything fully inside the selection box.
+
+- **Wires between a module and the rest:** grabbing a box selection by
+  clicking on an object of a module replaced the selection box with the
+  module's extent. A wire from the module to a component or label outside
+  it then had only its module end "inside", so its outside end stayed
+  behind. The module extent is now used only when the module is all that
+  is selected (`CDrawEditItem::ClickSelection`, `src/Item.cpp`).
+- **Tied wire ends:** a selected wire whose end sits on another dragged wire
+  (corners, T-joins, several wires meeting at a point) has that end
+  tied to the other wire. Tied ends were recomputed as soon as *one* end
+  of the wire they sit on had moved, and then marked done - so when that
+  wire's other end moved later in the same step, they stayed behind.
+  Whether it happened depended on the internal order of the wires, hence
+  "sometimes". Now all directly moved ends move first, then the tied
+  ends are placed, repeated until nothing changes
+  (`CDragUtils::UpdateAttachedEnds`).
+- A selected wire also moves an end that sits on a pin (label, power
+  symbol...) of another selected object, even when that end lies outside
+  the selection box (a left-to-right box also selects objects it only
+  touches, and those move entirely), and a wire of a module moves with
+  both ends (modules move as a block).
+
+Wires with an end inside the box and the other end free outside it still
+stretch as before.
+
+Files: `src/DragUtils.{h,cpp}` (`CDragUtils::Begin`, `Drag`,
+`UpdateAttachedEnds`), `src/Item.cpp`.
+
 ---
 
 ## File-format compatibility
@@ -2822,3 +2854,16 @@ XML-saved files.
     and clicking just above/below it no longer selects it; the drawing and
     pins have not moved. The lock tick is greyed out for the SVG; drag a
     side handle: the picture scales proportionally.
+78. **Dragging connected wires** - Place a module and wire one of its
+    pins to a component and another to a label outside it. Box-select all
+    of it, grab the selection by clicking on the module and drag: both
+    wire ends follow. Draw a few components joined by wires
+    with corners, T-joins and several wires meeting at one point. Box-select
+    all of it (either direction) and drag it around several times: no
+    wire end is left behind. Also: draw a component with wires on its
+    pins. Drag a left-to-right box that covers the wires' far ends but
+    only part of the component (its pins outside the box), then drag the
+    selection: the component moves and the wire ends stay on its pins.
+    Repeat with a box touching part of a module: the module moves as a
+    block with all its wires. A wire with one end in the box and the
+    other end free still stretches.

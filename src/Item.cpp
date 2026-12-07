@@ -386,9 +386,14 @@ void CDrawEditItem::ClickSelection(CDPoint p, CDPoint no_snap_p)
 		{
 			m_segment = 1;
 
-			// A module moves as a block: its wires move with both ends
+			// A module moves as a block: its wires move with both ends.
+			// Only when the module is all that is selected - otherwise the
+			// module's extent would replace the selection box, and wires
+			// from the module to objects outside it would leave their
+			// outside end behind
 			CDRect ext;
-			if (m_pDesign->IsInClosedGroup(closest_object) && m_pDesign->GetGroupExtent(closest_object->m_group, ext))
+			if (m_pDesign->IsInClosedGroup(closest_object) && m_pDesign->IsSelectionOneGroup(closest_object->m_group)
+				&& m_pDesign->GetGroupExtent(closest_object->m_group, ext))
 			{
 				m_drag_utils.Begin(CDPoint(ext.left, ext.top), CDPoint(ext.right, ext.bottom));
 			}

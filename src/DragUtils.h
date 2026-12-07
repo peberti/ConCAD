@@ -120,6 +120,8 @@ protected:
 	void AddWireToCollection(dragWire n);
 	void AddAttachedObjects(CDrawingObject *wire, BOOL wire_move_a, BOOL wire_move_b);
 	void MoveAttachedObjects(CDrawingObject *wire);
+	void UpdateAttachedEnds();
+	CDPoint GetAttachedPoint(CDrawingObject *wire, double distance_along) const;
 	void DisplayDraggedWires();
 
 	// Our current design that this object manipulates
