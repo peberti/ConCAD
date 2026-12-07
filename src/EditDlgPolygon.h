@@ -27,6 +27,7 @@
 //
 
 #include "diag.h"
+#include "EditDlgImageEdit.h"
 #include "afxwin.h"
 
 /////////////////////////////////////////////////////////////////////////////
@@ -40,6 +41,12 @@ public:
 
 	void Create();
 	void Open(CConCadDoc *pDesign, CDrawingObject *pObject);
+
+	// A rectangle/ellipse was resized on the drawing: show its new size
+	void RefreshSize(CDrawingObject *pObject);
+
+	// Enter in a size field applies it instead of closing the panel
+	void OnOK();
 
 	// Dialog Data
 	//{{AFX_DATA(CEditDlgPolygon)
@@ -73,6 +80,10 @@ protected:
 	BOOL m_do_fill;
 	BOOL m_close_polygon;
 
+	// Width / Height / Lock aspect ratio (rectangles and ellipses only)
+	CRectSizeFields m_size;
+	CDrawRectOutline *GetSizedObject();
+
 	void UpdateOptions();
 
 	// Generated message map functions
@@ -91,6 +102,9 @@ public:
 	afx_msg void OnBnClickedClose();
 	CButton m_Line;
 	afx_msg void OnBnClickedShowLine();
+	afx_msg void OnKillfocusWidth();
+	afx_msg void OnKillfocusHeight();
+	afx_msg void OnLock();
 };
 
 //{{AFX_INSERT_LOCATION}}

@@ -11,69 +11,44 @@
 
 extern CEditToolbar g_EditToolBar;
 
-CEditDlgImageEdit::CEditDlgImageEdit()
+//-------------------------------------------------------------------------
+// CRectSizeFields
+
+CRectSizeFields::CRectSizeFields()
 {
 	m_reading = false;
 }
 
-void CEditDlgImageEdit::Create()
+void CRectSizeFields::ShowControls(CDialog &dlg, bool show)
 {
-	CDialog::Create(IDD_IMAGE_EDIT, &g_EditToolBar);
-}
-
-BEGIN_MESSAGE_MAP(CEditDlgImageEdit, CEditDlg)
-	ON_EN_KILLFOCUS(IDC_IMAGE_WIDTH, OnKillfocusWidth)
-	ON_EN_KILLFOCUS(IDC_IMAGE_HEIGHT, OnKillfocusHeight)
-	ON_BN_CLICKED(IDC_IMAGE_LOCK, OnLock)
-END_MESSAGE_MAP()
-
-void CEditDlgImageEdit::Open(CConCadDoc *pDesign, CDrawingObject *pObject)
-{
-	Show(pDesign, pObject);
-	ShowSize();
-}
-
-bool CEditDlgImageEdit::IsShowingThis() const
-{
-	return g_EditToolBar.m_pCurrentTool == this && GetSafeHwnd() != NULL;
-}
-
-CDrawMetaFile *CEditDlgImageEdit::GetImage()
-{
-	CDrawingObject *pObject = getObject();
-	if (!IsShowingThis() || m_pDesign == NULL || pObject == NULL || pObject->GetType() != xMetaFile)
+	static const int ids[] = { IDC_IMAGE_WIDTH_LABEL, IDC_IMAGE_WIDTH, IDC_IMAGE_HEIGHT_LABEL, IDC_IMAGE_HEIGHT, IDC_IMAGE_LOCK };
+	for (int i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i)
 	{
-		return NULL;
-	}
-	return static_cast<CDrawMetaFile*>(pObject);
-}
-
-void CEditDlgImageEdit::Refresh(CDrawingObject *pObject)
-{
-	if (IsShowingThis() && getObject() == pObject)
-	{
-		ShowSize();
+		CWnd *pWnd = dlg.GetDlgItem(ids[i]);
+		if (pWnd != NULL)
+		{
+			pWnd->ShowWindow(show ? SW_SHOW : SW_HIDE);
+		}
 	}
 }
 
-void CEditDlgImageEdit::ShowSize()
+void CRectSizeFields::Show(CDialog &dlg, CDrawRectOutline *pObject)
 {
-	CDrawMetaFile *pImage = GetImage();
-	if (pImage == NULL)
+	if (pObject == NULL)
 	{
 		return;
 	}
 	m_reading = true;
-	SetDlgItemText(IDC_IMAGE_WIDTH, FormatMM(pImage->GetWidthMM()));
-	SetDlgItemText(IDC_IMAGE_HEIGHT, FormatMM(pImage->GetHeightMM()));
-	CheckDlgButton(IDC_IMAGE_LOCK, pImage->IsAspectLocked() ? BST_CHECKED : BST_UNCHECKED);
+	dlg.SetDlgItemText(IDC_IMAGE_WIDTH, FormatMM(pObject->GetWidthMM()));
+	dlg.SetDlgItemText(IDC_IMAGE_HEIGHT, FormatMM(pObject->GetHeightMM()));
+	dlg.CheckDlgButton(IDC_IMAGE_LOCK, pObject->IsAspectLocked() ? BST_CHECKED : BST_UNCHECKED);
 	// SVG pictures always keep their aspect ratio
-	GetDlgItem(IDC_IMAGE_LOCK)->EnableWindow(!pImage->IsSvg());
+	dlg.GetDlgItem(IDC_IMAGE_LOCK)->EnableWindow(pObject->CanUnlockAspect());
 	m_reading = false;
 }
 
 // "12.5" or "12,5" (decimal comma), must be > 0
-bool CEditDlgImageEdit::ParseMM(const CString &text, double &mm)
+bool CRectSizeFields::ParseMM(const CString &text, double &mm)
 {
 	CString s = text;
 	s.Trim();
@@ -92,7 +67,7 @@ bool CEditDlgImageEdit::ParseMM(const CString &text, double &mm)
 }
 
 // Up to two decimals, without trailing zeros
-CString CEditDlgImageEdit::FormatMM(double mm)
+CString CRectSizeFields::FormatMM(double mm)
 {
 	CString s;
 	s.Format(_T("%.2f"), mm);
@@ -101,52 +76,42 @@ CString CEditDlgImageEdit::FormatMM(double mm)
 	return s;
 }
 
-void CEditDlgImageEdit::OnOK()
+bool CRectSizeFields::OnOK(CDialog &dlg, CConCadDoc *pDesign, CDrawRectOutline *pObject, bool read_only)
 {
-	CWnd *pFocus = GetFocus();
+	CWnd *pFocus = dlg.GetFocus();
 	const int id = pFocus != NULL ? pFocus->GetDlgCtrlID() : 0;
-	if (id == IDC_IMAGE_WIDTH || id == IDC_IMAGE_HEIGHT)
+	if (id != IDC_IMAGE_WIDTH && id != IDC_IMAGE_HEIGHT)
 	{
-		Apply(id);
-		// Select the value so another one can be typed straight away
-		static_cast<CEdit*>(pFocus)->SetSel(0, -1);
+		return false;
 	}
+	Apply(dlg, pDesign, pObject, id, read_only);
+	// Select the value so another one can be typed straight away
+	static_cast<CEdit*>(pFocus)->SetSel(0, -1);
+	return true;
 }
 
-void CEditDlgImageEdit::OnKillfocusWidth()
+void CRectSizeFields::Apply(CDialog &dlg, CConCadDoc *pDesign, CDrawRectOutline *pObject, int changed, bool read_only)
 {
-	Apply(IDC_IMAGE_WIDTH);
-}
-
-void CEditDlgImageEdit::OnKillfocusHeight()
-{
-	Apply(IDC_IMAGE_HEIGHT);
-}
-
-// Apply the typed width or height (the other one follows when locked)
-void CEditDlgImageEdit::Apply(int changed)
-{
-	CDrawMetaFile *pImage = GetImage();
-	if (m_reading || pImage == NULL)
+	if (m_reading || pObject == NULL || pDesign == NULL)
 	{
 		return;
 	}
 
 	CString text;
-	GetDlgItemText(changed, text);
+	dlg.GetDlgItemText(changed, text);
 	double mm = 0;
-	if (IsReadOnly() || !ParseMM(text, mm))
+	if (read_only || !ParseMM(text, mm))
 	{
-		ShowSize(); // put back the current value
+		Show(dlg, pObject); // put back the current value
 		return;
 	}
 
-	double w = pImage->GetWidthMM();
-	double h = pImage->GetHeightMM();
+	double w = pObject->GetWidthMM();
+	double h = pObject->GetHeightMM();
 	const double old_w = w, old_h = h;
 	if (changed == IDC_IMAGE_WIDTH)
 	{
-		if (pImage->IsAspectLocked() && w > 0)
+		if (pObject->IsAspectLocked() && w > 0)
 		{
 			h = h * mm / w;
 		}
@@ -154,7 +119,7 @@ void CEditDlgImageEdit::Apply(int changed)
 	}
 	else
 	{
-		if (pImage->IsAspectLocked() && h > 0)
+		if (pObject->IsAspectLocked() && h > 0)
 		{
 			w = w * mm / h;
 		}
@@ -163,32 +128,98 @@ void CEditDlgImageEdit::Apply(int changed)
 
 	if (fabs(w - old_w) > 1e-6 || fabs(h - old_h) > 1e-6)
 	{
-		m_pDesign->BeginNewChangeSet();
-		m_pDesign->MarkChangeForUndo(pImage);
-		pImage->SetSizeMM(w, h);
-		m_pDesign->SetModifiedFlag(TRUE);
+		pDesign->BeginNewChangeSet();
+		pDesign->MarkChangeForUndo(pObject);
+		pObject->SetSizeMM(w, h);
+		pDesign->SetModifiedFlag(TRUE);
 	}
-	ShowSize();
+	Show(dlg, pObject);
+}
+
+void CRectSizeFields::OnLock(CDialog &dlg, CConCadDoc *pDesign, CDrawRectOutline *pObject, bool read_only)
+{
+	if (m_reading || pObject == NULL || pDesign == NULL)
+	{
+		return;
+	}
+	const bool lock = dlg.IsDlgButtonChecked(IDC_IMAGE_LOCK) == BST_CHECKED;
+	if (read_only)
+	{
+		Show(dlg, pObject);
+		return;
+	}
+	if (lock != pObject->IsAspectLocked())
+	{
+		pDesign->BeginNewChangeSet();
+		pDesign->MarkChangeForUndo(pObject);
+		pObject->SetAspectLocked(lock);
+		pDesign->SetModifiedFlag(TRUE);
+	}
+}
+
+//-------------------------------------------------------------------------
+// CEditDlgImageEdit
+
+CEditDlgImageEdit::CEditDlgImageEdit()
+{
+}
+
+void CEditDlgImageEdit::Create()
+{
+	CDialog::Create(IDD_IMAGE_EDIT, &g_EditToolBar);
+}
+
+BEGIN_MESSAGE_MAP(CEditDlgImageEdit, CEditDlg)
+	ON_EN_KILLFOCUS(IDC_IMAGE_WIDTH, OnKillfocusWidth)
+	ON_EN_KILLFOCUS(IDC_IMAGE_HEIGHT, OnKillfocusHeight)
+	ON_BN_CLICKED(IDC_IMAGE_LOCK, OnLock)
+END_MESSAGE_MAP()
+
+void CEditDlgImageEdit::Open(CConCadDoc *pDesign, CDrawingObject *pObject)
+{
+	Show(pDesign, pObject);
+	m_size.Show(*this, GetImage());
+}
+
+bool CEditDlgImageEdit::IsShowingThis() const
+{
+	return g_EditToolBar.m_pCurrentTool == this && GetSafeHwnd() != NULL;
+}
+
+CDrawRectOutline *CEditDlgImageEdit::GetImage()
+{
+	CDrawingObject *pObject = getObject();
+	if (!IsShowingThis() || m_pDesign == NULL || pObject == NULL || pObject->GetType() != xMetaFile)
+	{
+		return NULL;
+	}
+	return static_cast<CDrawMetaFile*>(pObject);
+}
+
+void CEditDlgImageEdit::Refresh(CDrawingObject *pObject)
+{
+	if (IsShowingThis() && getObject() == pObject)
+	{
+		m_size.Show(*this, GetImage());
+	}
+}
+
+void CEditDlgImageEdit::OnOK()
+{
+	m_size.OnOK(*this, m_pDesign, GetImage(), IsReadOnly());
+}
+
+void CEditDlgImageEdit::OnKillfocusWidth()
+{
+	m_size.Apply(*this, m_pDesign, GetImage(), IDC_IMAGE_WIDTH, IsReadOnly());
+}
+
+void CEditDlgImageEdit::OnKillfocusHeight()
+{
+	m_size.Apply(*this, m_pDesign, GetImage(), IDC_IMAGE_HEIGHT, IsReadOnly());
 }
 
 void CEditDlgImageEdit::OnLock()
 {
-	CDrawMetaFile *pImage = GetImage();
-	if (m_reading || pImage == NULL)
-	{
-		return;
-	}
-	const bool lock = IsDlgButtonChecked(IDC_IMAGE_LOCK) == BST_CHECKED;
-	if (IsReadOnly())
-	{
-		ShowSize();
-		return;
-	}
-	if (lock != pImage->IsAspectLocked())
-	{
-		m_pDesign->BeginNewChangeSet();
-		m_pDesign->MarkChangeForUndo(pImage);
-		pImage->SetAspectLocked(lock);
-		m_pDesign->SetModifiedFlag(TRUE);
-	}
+	m_size.OnLock(*this, m_pDesign, GetImage(), IsReadOnly());
 }

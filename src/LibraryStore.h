@@ -64,6 +64,13 @@ public:
 	// Get the Archive to load from
 	virtual CStream *GetMethodArchive(CLibraryStoreNameSet *symbol) = 0;
 
+	// Load the attributes (fields) of every record that does not have them
+	// yet - they are otherwise read only when a symbol is opened.  Used by
+	// the library window's search
+	virtual void LoadAllFields()
+	{
+	}
+
 	// Attach this library to a file
 	virtual BOOL Attach(const TCHAR *filename) = 0;
 

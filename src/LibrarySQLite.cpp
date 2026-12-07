@@ -226,6 +226,65 @@ void CLibrarySQLite::GetAttributeValues(std::vector<std::pair<CString, CString> 
 	}
 }
 
+void CLibrarySQLite::LoadAllFields()
+{
+	// The records still without their attributes, by NameID
+	std::map<int, CSymbolRecord*> todo;
+	for (symbolCollection::iterator it = m_Symbols.begin(); it != m_Symbols.end(); ++it)
+	{
+		for (int i = 0; i < it->second.GetNumRecords(); i++)
+		{
+			CSymbolRecord &r = it->second.GetRecord(i);
+			if (!r.fields_loaded && r.NameID != (DWORD) -1)
+			{
+				todo[(int) r.NameID] = &r;
+			}
+		}
+	}
+	if (todo.empty())
+	{
+		return;
+	}
+
+	try
+	{
+		for (std::map<int, CSymbolRecord*>::iterator t = todo.begin(); t != todo.end(); ++t)
+		{
+			t->second->fields.clear();
+		}
+
+		// Same order as the per-symbol query in GetMethodArchive
+		CppSQLite3Query q = m_database.execQuery(_T("SELECT [NameID], [AttName], [AttValue], [ShowAtt] FROM [Attribute]"));
+		while (!q.eof())
+		{
+			std::map<int, CSymbolRecord*>::iterator t = todo.find(q.getIntField(_T("NameID"), -1));
+			if (t != todo.end())
+			{
+				CSymbolField field;
+				field.field_name = q.getStringField(_T("AttName"));
+				field.field_default = q.getStringField(_T("AttValue"));
+				field.field_type = static_cast<SymbolFieldType> (q.getIntField(_T("ShowAtt")));
+				t->second->fields.push_back(field);
+			}
+			q.nextRow();
+		}
+
+		for (std::map<int, CSymbolRecord*>::iterator t = todo.begin(); t != todo.end(); ++t)
+		{
+			t->second->fields_loaded = TRUE;
+		}
+	}
+	catch (CppSQLite3Exception&)
+	{
+		// Leave them to be loaded when the symbol is opened
+		for (std::map<int, CSymbolRecord*>::iterator t = todo.begin(); t != todo.end(); ++t)
+		{
+			t->second->fields.clear();
+			t->second->fields_loaded = FALSE;
+		}
+	}
+}
+
 bool CLibrarySQLite::StoreModule(CLibraryStoreNameSet *nwSymbol, CStreamMemory &data)
 {
 	// Only module libraries hold modules; the callers report a refusal
@@ -273,7 +332,16 @@ bool CLibrarySQLite::StoreData(CLibraryStoreNameSet *nwSymbol, CStreamMemory &st
 		}
 
 		// Recover the new symbol id (from the last INSERT statement)
+		const DWORD old_pos = nwSymbol->FilePos;
 		nwSymbol->FilePos = static_cast<DWORD> (m_database.lastRowId());
+
+		// ...and drop the old drawing data, which nothing refers to any more
+		// (it used to be left behind on every store of an existing entry)
+		if (old_pos != (DWORD) -1 && old_pos != nwSymbol->FilePos)
+		{
+			sql.Format(_T("DELETE FROM [Symbol] WHERE [SymbolID]=%d AND [SymbolID] NOT IN (SELECT [SymbolID] FROM [Name] WHERE [SymbolID] IS NOT NULL)"), old_pos);
+			m_database.execDML(sql);
+		}
 
 		// Do this for each of the names in the symbol set
 		for (int i = 0; i < nwSymbol->GetNumRecords(); i++)
@@ -538,6 +606,13 @@ BOOL CLibrarySQLite::Cleanup()
 	CString sql;
 	try
 	{
+		// Drop drawing data and attributes no name refers to (older builds
+		// left the previous version behind each time an entry was stored)
+		m_database.execDML(_T("BEGIN TRANSACTION"));
+		m_database.execDML(_T("DELETE FROM [Symbol] WHERE [SymbolID] NOT IN (SELECT [SymbolID] FROM [Name] WHERE [SymbolID] IS NOT NULL)"));
+		m_database.execDML(_T("DELETE FROM [Attribute] WHERE [NameID] NOT IN (SELECT [NameID] FROM [Name])"));
+		m_database.execDML(_T("COMMIT TRANSACTION"));
+
 		// VACUUM db
 		sql.Format(_T("VACUUM"));
 		CppSQLite3Query q_name = m_database.execQuery(sql);
@@ -545,6 +620,14 @@ BOOL CLibrarySQLite::Cleanup()
 	}
 	catch (CppSQLite3Exception& e)
 	{
+		try
+		{
+			m_database.execDML(_T("ROLLBACK TRANSACTION"));
+		}
+		catch (CppSQLite3Exception&)
+		{
+			// no transaction was open
+		}
 		CString s;
 		CString msg(e.errorMessage());
 		s.Format(_T("Error cleanup library %s.\r\n%s"), (LPCTSTR)m_name, (LPCTSTR)msg);

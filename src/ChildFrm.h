@@ -25,6 +25,7 @@
 #endif // _MSC_VER > 1000
 
 #include "afxpanedialog.h"
+#include "LibrarySearchFrame.h"
 
 
 class CChildFrame : public CMDIChildWndEx
@@ -63,6 +64,7 @@ public:
 // Generated message map functions
 protected:
 	CFolderFrame	m_wndFolderFrame;
+	CLibrarySearchFrame	m_wndLibrarySearch; // library windows: search bar + list
 
 
 	//{{AFX_MSG(CChildFrame)

@@ -595,6 +595,8 @@
 #define IDC_IMAGE_WIDTH                 40448
 #define IDC_IMAGE_HEIGHT                40449
 #define IDC_IMAGE_LOCK                  40450
+#define IDC_IMAGE_WIDTH_LABEL           40451
+#define IDC_IMAGE_HEIGHT_LABEL          40452
 #define IDC_FN_DRAWING                  40438
 #define IDC_FN_BOM                      40439
 #define IDC_FN_DEFAULTS                 40440
@@ -686,7 +688,7 @@
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        202
 #define _APS_NEXT_COMMAND_VALUE         32936
-#define _APS_NEXT_CONTROL_VALUE         40451
+#define _APS_NEXT_CONTROL_VALUE         40453
 #define _APS_NEXT_SYMED_VALUE           114
 #endif
 #endif

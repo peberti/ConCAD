@@ -36,11 +36,38 @@ class CDrawRectOutline: public CDrawingObject
 {
 protected:
 
+	// Resizing keeps the width : height ratio (Tool Options "Lock aspect
+	// ratio"; images and rectangles/ellipses save it as lock="1")
+	bool m_lock_aspect;
+
 	// The constructor
 	CDrawRectOutline(CConCadDoc *pDesign) :
 		CDrawingObject(pDesign)
 	{
+		m_lock_aspect = false;
 	}
+
+public:
+	// Size in mm (the top-left corner stays where it is)
+	double GetWidthMM() const;
+	double GetHeightMM() const;
+	virtual void SetSizeMM(double width, double height);
+
+	virtual bool IsAspectLocked() const
+	{
+		return m_lock_aspect;
+	}
+	void SetAspectLocked(bool lock)
+	{
+		m_lock_aspect = lock;
+	}
+	// False when the object always keeps its aspect ratio
+	virtual bool CanUnlockAspect() const
+	{
+		return true;
+	}
+
+protected:
 
 	// Redraw this object (including the handles)
 	virtual void Display(BOOL erase = TRUE);
@@ -49,6 +76,7 @@ protected:
 	// Move fields of this object about
 	virtual int IsInsideField(CDPoint p);
 	virtual void MoveField(int w, CDPoint r);
+	void MoveFieldFree(int w, CDPoint r);
 	virtual int SetCursorEdit(CDPoint p);
 };
 
@@ -805,10 +833,6 @@ class CDrawMetaFile: public CDrawRectOutline
 {
 	hMETAFILE m_metafile;
 
-	// Resizing keeps the width : height ratio (Tool Options "Lock aspect
-	// ratio"; saved as lock="1", new images start locked)
-	bool m_lock_aspect;
-
 public:
 	virtual ObjType GetType();
 	virtual void TagResources();
@@ -841,21 +865,19 @@ public:
 	virtual void EndEdit();
 	virtual void MoveField(int w, CDPoint r);
 
-	// Size in mm (the top-left corner stays where it is)
-	double GetWidthMM() const;
-	double GetHeightMM() const;
-	void SetSizeMM(double width, double height);
+	virtual void SetSizeMM(double width, double height);
+
 	// SVG pictures always keep their aspect ratio (they are drawn uniformly
 	// scaled), so they count as locked whatever m_lock_aspect says
-	bool IsAspectLocked() const
+	virtual bool IsAspectLocked() const
 	{
 		return m_lock_aspect || IsSvg();
 	}
-	bool IsSvg() const;
-	void SetAspectLocked(bool lock)
+	virtual bool CanUnlockAspect() const
 	{
-		m_lock_aspect = lock;
+		return !IsSvg();
 	}
+	bool IsSvg() const;
 
 	// This is used for the construction of this object
 	CDrawMetaFile(CConCadDoc *pDesign);
@@ -910,6 +932,7 @@ public:
 	}
 	virtual void LButtonUp(CDPoint, CDPoint); // The user has released the left hand button
 	virtual void LButtonDown(CDPoint, CDPoint);
+	virtual void MoveField(int w, CDPoint r);
 	bool IsSquare()
 	{
 		return m_type == xSquareEx3;

@@ -262,6 +262,9 @@
     <ClCompile Include="LibraryStore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="LibrarySearchFrame.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="LibraryView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -649,6 +652,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="LibraryStore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="LibrarySearchFrame.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="LibraryView.h">

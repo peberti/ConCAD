@@ -39,6 +39,9 @@ protected:
 
 protected:
 	int m_selected;
+	CString m_filter;
+	static bool MatchesFilter(CLibraryStoreNameSet &s, const std::vector<CString> &words);
+	static void SplitFilter(const CString &filter, std::vector<CString> &words);
 
 	// Attributes
 public:
@@ -83,6 +86,17 @@ public:
 	}
 	CLibraryStore* m_pLibrary;
 	CLibraryStoreNameSet &getNameSet(const idCollection::iterator &it);
+
+	// Search box: show only the symbols / modules with a record whose name,
+	// description, reference or any field name or value contains every
+	// word of the filter (case-insensitive).  Empty = show all
+	void SetFilter(const CString &filter);
+	const CString &GetFilter() const
+	{
+		return m_filter;
+	}
+	// Number of symbols / modules in the library (shown or not)
+	int GetTotalCount() const;
 
 	void ResetSymbols();
 

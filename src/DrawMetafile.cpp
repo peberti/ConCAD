@@ -341,189 +341,26 @@ void CDrawMetaFile::EndEdit()
 	}
 }
 
-double CDrawMetaFile::GetWidthMM() const
-{
-	return CDPoint::makeXMLUnits(fabs(m_point_b.x - m_point_a.x));
-}
-
-double CDrawMetaFile::GetHeightMM() const
-{
-	return CDPoint::makeXMLUnits(fabs(m_point_b.y - m_point_a.y));
-}
-
 void CDrawMetaFile::SetSizeMM(double width, double height)
 {
-	Display();
-
-	const double w = CDPoint::unmakeXMLUnits(width);
-	const double h = CDPoint::unmakeXMLUnits(height);
-
-	// Keep the top-left corner, and which of a / b is on which side
-	const double left = min(m_point_a.x, m_point_b.x);
-	const double top = min(m_point_a.y, m_point_b.y);
-	if (m_point_a.x <= m_point_b.x)
+	CDrawRectOutline::SetSizeMM(width, height);
+	if (IsSvg())
 	{
-		m_point_b.x = left + w;
+		Display();
+		FitBoxToSvg();
+		Display();
 	}
-	else
-	{
-		m_point_a.x = left + w;
-	}
-	if (m_point_a.y <= m_point_b.y)
-	{
-		m_point_b.y = top + h;
-	}
-	else
-	{
-		m_point_a.y = top + h;
-	}
-	FitBoxToSvg();
-
-	Display();
 }
 
-// Dragging a handle: with the aspect ratio locked a corner handle scales
-// the image about the opposite corner, and a side handle scales it about
-// the middle of the opposite side
 void CDrawMetaFile::MoveField(int w, CDPoint r)
 {
-	CDRect rect(m_point_a.x, m_point_a.y, m_point_b.x, m_point_b.y);
-	rect.NormalizeRect();
-	const double old_w = rect.right - rect.left;
-	const double old_h = rect.bottom - rect.top;
-
-	if (!IsAspectLocked() || w == 11 || w == CRectTracker::hitMiddle || old_w <= 0 || old_h <= 0)
+	CDrawRectOutline::MoveField(w, r);
+	if (IsSvg())
 	{
-		CDrawRectOutline::MoveField(w, r);
-		g_EditToolBar.m_ImageEdit.Refresh(this);
-		return;
+		Display();
+		FitBoxToSvg();
+		Display();
 	}
-
-	const double ratio = old_h / old_w;
-	const double min_size = 1.0; // one drawing unit (0.2 mm)
-	double nw = old_w;
-	double nh = old_h;
-
-	switch (w)
-	{
-		case CRectTracker::hitTopLeft:
-			nw -= r.x;
-			nh -= r.y;
-			break;
-		case CRectTracker::hitTopRight:
-			nw += r.x;
-			nh -= r.y;
-			break;
-		case CRectTracker::hitBottomRight:
-			nw += r.x;
-			nh += r.y;
-			break;
-		case CRectTracker::hitBottomLeft:
-			nw -= r.x;
-			nh += r.y;
-			break;
-		case CRectTracker::hitLeft:
-			nw -= r.x;
-			break;
-		case CRectTracker::hitRight:
-			nw += r.x;
-			break;
-		case CRectTracker::hitTop:
-			nh -= r.y;
-			break;
-		case CRectTracker::hitBottom:
-			nh += r.y;
-			break;
-		default:
-			return;
-	}
-
-	// The dimension that changed most (relative to the image) decides
-	const bool by_width = w == CRectTracker::hitLeft || w == CRectTracker::hitRight
-		|| (w != CRectTracker::hitTop && w != CRectTracker::hitBottom && fabs(nw - old_w) * ratio >= fabs(nh - old_h));
-	if (by_width)
-	{
-		nw = max(nw, min_size);
-		nh = nw * ratio;
-	}
-	else
-	{
-		nh = max(nh, min_size);
-		nw = nh / ratio;
-	}
-
-	Display();
-
-	CDRect n = rect;
-	switch (w)
-	{
-		case CRectTracker::hitTopLeft:
-			n.left = rect.right - nw;
-			n.top = rect.bottom - nh;
-			break;
-		case CRectTracker::hitTopRight:
-			n.right = rect.left + nw;
-			n.top = rect.bottom - nh;
-			break;
-		case CRectTracker::hitBottomRight:
-			n.right = rect.left + nw;
-			n.bottom = rect.top + nh;
-			break;
-		case CRectTracker::hitBottomLeft:
-			n.left = rect.right - nw;
-			n.bottom = rect.top + nh;
-			break;
-		case CRectTracker::hitLeft:
-		case CRectTracker::hitRight:
-			if (w == CRectTracker::hitLeft)
-			{
-				n.left = rect.right - nw;
-			}
-			else
-			{
-				n.right = rect.left + nw;
-			}
-			n.top = (rect.top + rect.bottom - nh) / 2;
-			n.bottom = n.top + nh;
-			break;
-		case CRectTracker::hitTop:
-		case CRectTracker::hitBottom:
-			if (w == CRectTracker::hitTop)
-			{
-				n.top = rect.bottom - nh;
-			}
-			else
-			{
-				n.bottom = rect.top + nh;
-			}
-			n.left = (rect.left + rect.right - nw) / 2;
-			n.right = n.left + nw;
-			break;
-	}
-
-	if (m_point_a.x < m_point_b.x)
-	{
-		m_point_a.x = n.left;
-		m_point_b.x = n.right;
-	}
-	else
-	{
-		m_point_b.x = n.left;
-		m_point_a.x = n.right;
-	}
-	if (m_point_a.y < m_point_b.y)
-	{
-		m_point_a.y = n.top;
-		m_point_b.y = n.bottom;
-	}
-	else
-	{
-		m_point_b.y = n.top;
-		m_point_a.y = n.bottom;
-	}
-	FitBoxToSvg();
-
-	Display();
 	g_EditToolBar.m_ImageEdit.Refresh(this);
 }
 

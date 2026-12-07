@@ -152,6 +152,15 @@ void CLibraryDoc::setLibrary(CLibraryStore *pLibrary)
 	// Now set our name accordingly
 	SetTitle(pLibrary->m_name);
 
+	// The search box filter (fields are only read on demand)
+	std::vector<CString> words;
+	SplitFilter(m_filter, words);
+	if (!words.empty())
+	{
+		CWaitCursor wait;
+		m_pLibrary->LoadAllFields();
+	}
+
 	// Make a map of the library names, so they are sorted in
 	// name order in our list...
 	m_SymbolMap.clear();
@@ -159,6 +168,10 @@ void CLibraryDoc::setLibrary(CLibraryStore *pLibrary)
 	{
 		int id = i->first;
 		CLibraryStoreNameSet &name_set = i->second;
+		if (!words.empty() && !MatchesFilter(name_set, words))
+		{
+			continue;
+		}
 		CSymbolRecord &r = name_set.GetRecord(0);
 
 		m_SymbolMap.insert(std::pair<CString, int>(r.name, id));
@@ -202,6 +215,100 @@ void CLibraryDoc::ResetSymbols()
 bool CLibraryDoc::IsLibInUse(CLibraryStore *lib)
 {
 	return lib == m_pLibrary;
+}
+
+void CLibraryDoc::SplitFilter(const CString &filter, std::vector<CString> &words)
+{
+	int pos = 0;
+	CString word = filter.Tokenize(_T(" \t"), pos);
+	while (!word.IsEmpty())
+	{
+		word.MakeLower();
+		words.push_back(word);
+		word = filter.Tokenize(_T(" \t"), pos);
+	}
+}
+
+static bool ContainsLower(const CString &text, const CString &lower_word)
+{
+	CString t = text;
+	t.MakeLower();
+	return t.Find(lower_word) >= 0;
+}
+
+bool CLibraryDoc::MatchesFilter(CLibraryStoreNameSet &s, const std::vector<CString> &words)
+{
+	// One record (name variant) must hold every word
+	for (int i = 0; i < s.GetNumRecords(); i++)
+	{
+		CSymbolRecord &r = s.GetRecord(i);
+		bool all = true;
+		for (size_t w = 0; w < words.size() && all; ++w)
+		{
+			const CString &word = words[w];
+			bool found = ContainsLower(r.name, word) || ContainsLower(r.description, word) || ContainsLower(r.reference, word);
+			for (size_t f = 0; f < r.fields.size() && !found; ++f)
+			{
+				// Hidden "$$" attributes (e.g. module parameter choices) are internal
+				if (r.fields[f].field_name.Left(2) == _T("$$"))
+				{
+					continue;
+				}
+				found = ContainsLower(r.fields[f].field_name, word) || ContainsLower(r.fields[f].field_default, word);
+			}
+			all = found;
+		}
+		if (all)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void CLibraryDoc::SetFilter(const CString &filter)
+{
+	if (filter == m_filter)
+	{
+		return;
+	}
+
+	// Keep the selected symbol selected if it is still shown
+	int selected_id = -1;
+	if (m_selected >= 0)
+	{
+		int c = 0;
+		for (idCollection::iterator i = m_SymbolMap.begin(); i != m_SymbolMap.end(); ++i, ++c)
+		{
+			if (c == m_selected)
+			{
+				selected_id = i->second;
+				break;
+			}
+		}
+	}
+
+	m_filter = filter;
+	const BOOL modified = IsModified();
+	setLibrary(m_pLibrary);
+	SetModifiedFlag(modified);
+
+	int c = 0;
+	for (idCollection::iterator i = m_SymbolMap.begin(); i != m_SymbolMap.end(); ++i, ++c)
+	{
+		if (i->second == selected_id)
+		{
+			m_selected = c;
+			break;
+		}
+	}
+
+	UpdateAllViews(NULL);
+}
+
+int CLibraryDoc::GetTotalCount() const
+{
+	return m_pLibrary != NULL ? (int) m_pLibrary->m_Symbols.size() : 0;
 }
 
 CLibraryStoreNameSet &CLibraryDoc::getNameSet(const idCollection::iterator &it)

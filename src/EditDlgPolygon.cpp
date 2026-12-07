@@ -25,6 +25,7 @@
 #include "colour.h"
 #include "EditDlgPolygon.h"
 #include "EditToolbar.h"
+#include "Object.h"
 
 /////////////////////////////////////////////////////////////////////////////
 // CEditDlgPolygon dialog
@@ -63,6 +64,9 @@ BEGIN_MESSAGE_MAP(CEditDlgPolygon, CDialog)
 	//}}AFX_MSG_MAP
 	ON_BN_CLICKED(IDC_CLOSE_POLYGON, &CEditDlgPolygon::OnBnClickedClose)
 	ON_BN_CLICKED(IDC_SHOW_LINE, &CEditDlgPolygon::OnBnClickedShowLine)
+	ON_EN_KILLFOCUS(IDC_IMAGE_WIDTH, &CEditDlgPolygon::OnKillfocusWidth)
+	ON_EN_KILLFOCUS(IDC_IMAGE_HEIGHT, &CEditDlgPolygon::OnKillfocusHeight)
+	ON_BN_CLICKED(IDC_IMAGE_LOCK, &CEditDlgPolygon::OnLock)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -132,6 +136,48 @@ void CEditDlgPolygon::Open(CConCadDoc *pDesign, CDrawingObject *pObject)
 	CString s;
 	s.Format(_T("%d"), m_lStyle.Thickness);
 	m_Line_Thickness.SetWindowText(s);
+
+	// Size fields for rectangles and ellipses (not for polygons)
+	CDrawRectOutline *pSized = GetSizedObject();
+	CRectSizeFields::ShowControls(*this, pSized != NULL);
+	m_size.Show(*this, pSized);
+}
+
+CDrawRectOutline *CEditDlgPolygon::GetSizedObject()
+{
+	if (m_pDesign == NULL || GetSafeHwnd() == NULL || g_EditToolBar.m_pCurrentTool != this)
+	{
+		return NULL;
+	}
+	return dynamic_cast<CDrawSquare*>(getObject());
+}
+
+void CEditDlgPolygon::RefreshSize(CDrawingObject *pObject)
+{
+	if (g_EditToolBar.m_pCurrentTool == this && GetSafeHwnd() != NULL && getObject() == pObject)
+	{
+		m_size.Show(*this, GetSizedObject());
+	}
+}
+
+void CEditDlgPolygon::OnOK()
+{
+	m_size.OnOK(*this, m_pDesign, GetSizedObject(), IsReadOnly());
+}
+
+void CEditDlgPolygon::OnKillfocusWidth()
+{
+	m_size.Apply(*this, m_pDesign, GetSizedObject(), IDC_IMAGE_WIDTH, IsReadOnly());
+}
+
+void CEditDlgPolygon::OnKillfocusHeight()
+{
+	m_size.Apply(*this, m_pDesign, GetSizedObject(), IDC_IMAGE_HEIGHT, IsReadOnly());
+}
+
+void CEditDlgPolygon::OnLock()
+{
+	m_size.OnLock(*this, m_pDesign, GetSizedObject(), IsReadOnly());
 }
 
 void CEditDlgPolygon::OnFillColour()

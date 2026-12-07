@@ -23,6 +23,7 @@
 #include "diag.h"
 #include "colour.h"
 #include "option.h"
+#include "LibrarySearchFrame.h"
 #include "LibraryView.h"
 #include "LibraryDoc.h"
 #include "revision.h"
@@ -408,6 +409,34 @@ void CLibraryView::OnInitialUpdate()
 	CScrollView::OnInitialUpdate();
 
 	SetScrollSizes(MM_TEXT, GetDocSize());
+}
+
+// The list changed (search, symbol stored or deleted): update the count
+// in the search bar
+void CLibraryView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
+{
+	CScrollView::OnUpdate(pSender, lHint, pHint);
+
+	CLibrarySearchFrame *pSearch = DYNAMIC_DOWNCAST(CLibrarySearchFrame, GetParent());
+	if (pSearch != NULL)
+	{
+		pSearch->UpdateCount();
+	}
+}
+
+// Ctrl+F: to the search box
+BOOL CLibraryView::PreTranslateMessage(MSG* pMsg)
+{
+	if (pMsg->message == WM_KEYDOWN && pMsg->wParam == 'F' && GetKeyState(VK_CONTROL) < 0 && GetKeyState(VK_MENU) >= 0)
+	{
+		CLibrarySearchFrame *pSearch = DYNAMIC_DOWNCAST(CLibrarySearchFrame, GetParent());
+		if (pSearch != NULL)
+		{
+			pSearch->FocusSearch();
+			return TRUE;
+		}
+	}
+	return CScrollView::PreTranslateMessage(pMsg);
 }
 
 void CLibraryView::OnSymbolNewsymbol()

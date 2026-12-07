@@ -2283,6 +2283,79 @@ stretch as before.
 Files: `src/DragUtils.{h,cpp}` (`CDragUtils::Begin`, `Drag`,
 `UpdateAttachedEnds`), `src/Item.cpp`.
 
+## 62. Size in mm and aspect lock for rectangles and ellipses
+
+The Tool Options panel of a selected rectangle or ellipse (line / fill)
+now also has the **Width (mm)**, **Height (mm)** and **Lock aspect
+ratio** fields of images (section 60), working the same way: a typed
+value applies on Enter or when the field loses focus (one undo step),
+with the lock on the other dimension follows, and dragging a handle
+keeps the shape. The fields follow mouse resizing. Polygons do not show
+them.
+
+Rectangles and ellipses start **unlocked** (new and existing ones). The
+flag is saved as `lock="1"` on `<RECTANGLE>` / `<ELLIPSE>`, only when
+locked.
+
+Internally the size / lock logic moved from `CDrawMetaFile` to the shared
+base `CDrawRectOutline` (`GetWidthMM`, `SetSizeMM`, `IsAspectLocked`, the
+locked `MoveField`), and the panel fields to `CRectSizeFields`, used by
+both the image panel and the polygon panel (same control ids).
+
+Files: `src/Object.h`, `src/DrawRectOutline.cpp`, `src/DrawMetafile.cpp`,
+`src/DrawSquare.cpp`, `src/EditDlgImageEdit.{h,cpp}`,
+`src/EditDlgPolygon.{h,cpp}`, `src/ConCad.rc` (`IDD_POLYGON`,
+`IDD_IMAGE_EDIT`), `src/resource.h`.
+
+## 63. Search box in the library window
+
+A library opened for editing (Library → Edit, a .TCLib symbol library or
+a .CCMod module library) now has a **Search** box above its list. Typing
+filters the list as you type to the symbols / modules where one name
+variant contains every word typed (case-insensitive, any order) in its
+**name, description, reference, or any field name or value** - for a
+module that includes its parameters (Partnumber, Type and its own
+fields). Hidden internal `$$` attributes are not searched.
+
+- The count next to the box shows "12 of 340" while searching, otherwise
+  the number of symbols / modules.
+- **Ctrl+F** in the list jumps to the box; **Esc** clears it; **Enter**
+  or **Down** goes back to the list. Keys typed in the box stay in it
+  (they do not trigger menu shortcuts such as Delete).
+- Edit, Delete, Duplicate, Copy to... act on the filtered list as shown;
+  the selection is kept when it still matches. The search stays when a
+  symbol is stored or deleted. Printing prints the filtered list.
+- Fields are normally read from the library only when a symbol is
+  opened; the first search reads them all in one query (SQLite
+  libraries; old Access libraries search names, descriptions and
+  references only).
+
+Files: `src/LibrarySearchFrame.{h,cpp}` (new), `src/ChildFrm.{h,cpp}`,
+`src/LibraryView.{h,cpp}`, `src/LibraryDoc.{h,cpp}`,
+`src/LibraryStore.h`, `src/LibrarySQLite.{h,cpp}` (`LoadAllFields`).
+
+## 64. Fix: libraries kept every old version of stored symbols / modules
+
+Storing an existing symbol or module wrote its drawing data as a new row
+in the library's `Symbol` table and pointed the entry at it, but never
+deleted the previous row (a bug inherited from TinyCAD). Every edit left
+the old version behind, unreachable - in the bundled module libraries
+most of the file size (e.g. Ethernet.CCMod: 47 of 51 rows).
+
+- Storing now deletes the old data row (`CLibrarySQLite::StoreData`).
+- **Cleanup** in the Libraries dialog now also deletes data rows and
+  attributes no entry refers to, before compacting the file, so older
+  libraries can be tidied (`CLibrarySQLite::Cleanup`).
+- The libraries in `Libraries/` were purged once: 151 leftover rows,
+  about 2.2 MB in total (e.g. Ethernet.CCMod 700 KB -> 74 KB). The
+  entries themselves are unchanged.
+
+The module libraries in `Libraries/` also had their labels aligned to
+the "Label template" module in Audio.CCMod (Arial -8, colour 208000) -
+library content only, no code.
+
+Files: `src/LibrarySQLite.cpp`.
+
 ---
 
 ## File-format compatibility
@@ -2294,7 +2367,8 @@ following sense:
 - New elements (`<USERTOKEN>`, `<CABLE>`, `<CONNECTOR>`,
   `<TITLEBLOCK_SVG>`, `<GROUP>`, `<MODULEINFO>`, the new `use_color`/`color` attributes on
   `<SYMBOL>`, wires/cables/lines, `<POLYGON>` and rectangles/ellipses,
-  `write_protected` on `<TinyCADSheets>`, `type='SVG'` on `<IMAGE>`, `lock` on `<METAFILE>`) are emitted only when
+  `write_protected` on `<TinyCADSheets>`, `type='SVG'` on `<IMAGE>`, `lock` on `<METAFILE>`,
+  `<RECTANGLE>` and `<ELLIPSE>`) are emitted only when
   the corresponding feature is in use.
 - A pre-existing file with no new elements loads unchanged.
 - Saving a file with the new build, then loading it in the new build
@@ -2867,3 +2941,25 @@ XML-saved files.
     Repeat with a box touching part of a module: the module moves as a
     block with all its wires. A wire with one end in the box and the
     other end free still stretches.
+79. **Rectangle size / aspect lock** - Draw a rectangle, click it: Tool
+    Options shows line/fill plus Width/Height (mm) and "Lock aspect ratio"
+    (unticked). Type a width + Enter: only the width changes. Tick the
+    lock, type a height: the width follows. Drag a corner and a side
+    handle: the shape is kept and the fields update. Same for an ellipse.
+    Ctrl+Z undoes a typed size. Save, reopen: the tick is kept. A polygon
+    does not show the size fields. Images still work as before (test 76),
+    and an SVG's lock tick is still greyed out.
+80. **Library search** - Library → Edit a symbol library: a Search box is
+    above the list. Type part of a name: the list filters as you type and
+    the count shows "n of m". Type a value that is only in a field (e.g. a
+    part number): the symbol is found. Two words: only symbols holding
+    both. Edit a found symbol (double-click), store it: the list keeps the
+    search. Esc clears; Ctrl+F in the list returns to the box; typing
+    "Delete"/letters in the box does not delete or trigger shortcuts.
+    Repeat with a module library (.CCMod): search a module parameter
+    value.
+81. **Library leftovers** - Edit a symbol or module in a library and
+    store it a few times: the library file does not grow with each store
+    and the entry still opens and places correctly. Libraries dialog ->
+    Cleanup on an older library: it shrinks and all its entries still
+    open.

@@ -68,6 +68,9 @@ public:
 	// Get the Archive to load from
 	virtual CStream *GetMethodArchive(CLibraryStoreNameSet *symbol) OVERRIDE;
 
+	// All attributes in one query (for searching)
+	virtual void LoadAllFields() OVERRIDE;
+
 	// Create a new library database
 	virtual bool Create(const TCHAR *filename) OVERRIDE;
 

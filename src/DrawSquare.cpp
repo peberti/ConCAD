@@ -63,6 +63,14 @@ void CDrawSquare::BeginEdit(BOOL re_edit)
 	}
 }
 
+// Dragging a handle (keeps the shape when the aspect ratio is locked);
+// the size fields in Tool Options follow
+void CDrawSquare::MoveField(int w, CDPoint r)
+{
+	CDrawRectOutline::MoveField(w, r);
+	g_EditToolBar.m_PolygonEdit.RefreshSize(this);
+}
+
 void CDrawSquare::EndEdit()
 {
 	Display();
@@ -162,6 +170,11 @@ void CDrawSquare::SaveXML(CXMLWriter &xml)
 	xml.addAttribute(_T("b"), CDPoint(m_point_b));
 	xml.addAttribute(_T("style"), Style);
 	xml.addAttribute(_T("fill"), Fill);
+	if (m_lock_aspect)
+	{
+		// Only when locked: older builds ignore it
+		xml.addAttribute(_T("lock"), 1);
+	}
 	SaveColorXML(xml);
 
 	xml.closeTag();
@@ -173,6 +186,8 @@ void CDrawSquare::LoadXML(CXMLReader &xml)
 	xml.getAttribute(_T("b"), m_point_b);
 	xml.getAttribute(_T("style"), Style);
 	xml.getAttribute(_T("fill"), Fill);
+	int lock = 0;
+	m_lock_aspect = xml.getAttribute(_T("lock"), lock) && lock != 0;
 	LoadColorXML(xml);
 
 	Style = m_pDesign->GetOptions()->GetNewStyleNumber(Style);

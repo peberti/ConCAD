@@ -1026,6 +1026,7 @@
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
+    <ClCompile Include="LibrarySearchFrame.cpp" />
     <ClCompile Include="LibraryView.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -1572,6 +1573,7 @@
     <ClInclude Include="LibraryDoc.h" />
     <ClInclude Include="LibrarySQLite.h" />
     <ClInclude Include="LibraryStore.h" />
+    <ClInclude Include="LibrarySearchFrame.h" />
     <ClInclude Include="LibraryView.h" />
     <ClInclude Include="LineUtils.h" />
     <ClInclude Include="ListOfFillStyles.h" />

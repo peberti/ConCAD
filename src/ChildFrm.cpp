@@ -22,6 +22,7 @@
 #include "ConCadView.h"
 
 #include "ChildFrm.h"
+#include "LibraryView.h"
 
 // Private MFC function only sets the title if it's different
 //
@@ -108,6 +109,11 @@ BOOL CChildFrame::OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext* pContext)
 	{
 		// Special folder frame
 		return m_wndFolderFrame.Create(this, RUNTIME_CLASS(CConCadView), pContext, 0);
+	}
+	else if (pContext->m_pNewViewClass == RUNTIME_CLASS(CLibraryView))
+	{
+		// Library window: search box above the symbol list
+		return m_wndLibrarySearch.Create(this, RUNTIME_CLASS(CLibraryView), pContext);
 	}
 	else
 	{
