@@ -84,6 +84,17 @@ void CDlgPositionBox::SetGridSize(double gridVal, int unitsVal)
 	}
 }
 
+void CDlgPositionBox::SetGrid2Size(double mm)
+{
+	const CString s = FormatGridMm(mm * 10.0 * PIXELSPERMM);
+	const int sizeIndex = CommandToIndex(POSITIONBOX_GRID2SIZE);
+	CMFCToolBarEditBoxButton* gridSize = sizeIndex >= 0 ? dynamic_cast<CMFCToolBarEditBoxButton*>(GetButton(sizeIndex)) : nullptr;
+	if (gridSize != nullptr && gridSize->GetContentsAll(POSITIONBOX_GRID2SIZE) != s)
+	{
+		gridSize->SetContents(s);
+	}
+}
+
 // A grid size (GetAccurateGrid units) in mm with at least one decimal and
 // no trailing zeros: 100 -> "2.0", 12.5 -> "0.25", 5 -> "0.1"
 CString CDlgPositionBox::FormatGridMm(double gridVal)

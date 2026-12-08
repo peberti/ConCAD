@@ -532,6 +532,11 @@
 #define POSITIONBOX_GRIDUNITS           40003
 #define IDM_GRID_SMALLER                32936
 #define IDM_GRID_LARGER                 32937
+#define IDM_GRID2_TOGGLE                32938
+#define IDM_GRID2_SMALLER               32939
+#define IDM_GRID2_LARGER                32940
+#define POSITIONBOX_GRID2SIZE           40459
+#define POSITIONBOX_GRID2UNITS          40460
 #define IDC_TOKENS_LIST                 40004
 #define IDC_TOKEN_ADD                   40005
 #define IDC_TOKEN_EDIT                  40006
@@ -599,6 +604,12 @@
 #define IDC_IMAGE_LOCK                  40450
 #define IDC_IMAGE_WIDTH_LABEL           40451
 #define IDC_IMAGE_HEIGHT_LABEL          40452
+#define GRIDBOX_COLOUR                  40453
+#define GRIDBOX_WEIGHT                  40454
+#define GRIDBOX2_SHOW                   40455
+#define GRIDBOX2_SPACING                40456
+#define GRIDBOX2_COLOUR                 40457
+#define GRIDBOX2_WEIGHT                 40458
 #define IDC_FN_DRAWING                  40438
 #define IDC_FN_BOM                      40439
 #define IDC_FN_DEFAULTS                 40440
@@ -689,8 +700,8 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        202
-#define _APS_NEXT_COMMAND_VALUE         32938
-#define _APS_NEXT_CONTROL_VALUE         40453
+#define _APS_NEXT_COMMAND_VALUE         32941
+#define _APS_NEXT_CONTROL_VALUE         40461
 #define _APS_NEXT_SYMED_VALUE           114
 #endif
 #endif

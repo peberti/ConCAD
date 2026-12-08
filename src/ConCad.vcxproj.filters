@@ -729,6 +729,9 @@
     <ClInclude Include="DrawModuleInfo.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="GridLook.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="EditDlgModuleEdit.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -57,6 +57,12 @@ public:
 	BOOL SnapGrid;
 	int Units;
 
+	// The look of the grid and the second grid (CGridLook)
+	CMFCColorButton m_colour;
+	CMFCColorButton m_colour2;
+	CComboBox m_weight;
+	CComboBox m_weight2;
+
 	// Overrides
 	// ClassWizard generate virtual function overrides
 	//{{AFX_VIRTUAL(COptionsGrid)

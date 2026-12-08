@@ -31,6 +31,8 @@
 #include "object.h"
 #include "library.h"
 #include "MultiSheetDoc.h"
+#include "StreamMemory.h"
+#include <memory>
 #include "diag.h"
 #include "EditToolBar.h"
 #include "FolderFrame.h"
@@ -40,6 +42,15 @@
 
 class Centre;
 class CDlgPositionBox;
+
+// A module being placed from the library: its record and drawing data, kept
+// so that copy after copy can be placed (CDrawBlockImport::m_module)
+struct CModuleToPlace
+{
+	CSymbolRecord record;
+	CStreamMemory data;
+	CString source; // its library name "<Type> - <Name>": copies with {No} count per source
+};
 
 extern CEditToolbar g_EditToolBar;
 
@@ -132,6 +143,11 @@ public:
 	afx_msg void OnOptionsShortcuts();
 	// Insert a module from the library, following the mouse until placed
 	void PlaceModule(CLibraryStoreSymbol* theModule);
+	// One copy of the module, following the mouse (at: start there)
+	static void PlaceModuleCopy(CConCadDoc* pDoc, const std::shared_ptr<CModuleToPlace>& module, const CDPoint* at);
+	// {No}: one more than the highest No of the placed copies of source in
+	// the whole design (all sheets); 1 for the first
+	static int NextModuleNo(CConCadDoc* pDoc, const CString& source);
 	virtual BOOL OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO* pHandlerInfo);
 
 protected:
@@ -222,6 +238,7 @@ protected:
 	afx_msg void OnUpdateViewcentre(CCmdUI* pCmdUI);
 	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
 	afx_msg void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
+	afx_msg void OnChar(UINT nChar, UINT nRepCnt, UINT nFlags);
 	afx_msg void OnSysKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
 	afx_msg void OnSysKeyUp(UINT nChar, UINT nRepCnt, UINT nFlags);
 	afx_msg BOOL OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message);

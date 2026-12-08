@@ -1219,10 +1219,16 @@ public:
 	}
 };
 
+struct CModuleToPlace; // ConCadView.h
+
 class CDrawBlockImport: public CDrawingObject
 {
 
 public:
+	// Set when a module from the library is placed: after each click
+	// another copy follows the mouse (Esc / right click ends)
+	std::shared_ptr<CModuleToPlace> m_module;
+
 	CDrawBlockImport(CConCadDoc *pDesign);
 	virtual void EndEdit();
 	virtual void LButtonDown(CDPoint, CDPoint);
@@ -1253,6 +1259,7 @@ class CDrawEditItem: public CDrawingObject
 	CPoint m_last_click_pos;
 
 	CDrawingObject* GetClosestObject(CDPoint p);
+	CDrawingObject* GetClosestObject(CDPoint p, bool rulers); // only rulers / only the other objects
 	bool GroupDoubleClick(CDPoint p, CDPoint no_snap_p);
 	void UpdateModulePanel(); // Tool Options shows a selected module's parameters
 
@@ -1260,6 +1267,8 @@ class CDrawEditItem: public CDrawingObject
 
 public:
 	CDrawEditItem(CConCadDoc *pDesign);
+	// Arrow keys: move the selection by r
+	void Nudge(CDPoint r);
 	virtual void NewOptions();
 	virtual void EndEdit();
 	virtual void LButtonDown(CDPoint, CDPoint);

@@ -51,6 +51,7 @@ protected:
 	//}}AFX_VIRTUAL
 	// Menu, toolbar and shortcut commands: written to the log
 	virtual BOOL OnCommand(WPARAM wParam, LPARAM lParam);
+	virtual BOOL PreTranslateMessage(MSG* pMsg);
 
 	// Implementation
 public:
@@ -110,6 +111,16 @@ protected:
 	afx_msg void OnUpdateViewConsatTheme(CCmdUI* pCmdUI);
 	afx_msg void OnTimer(UINT);
 	afx_msg LRESULT OnToolbarReset(WPARAM, LPARAM);
+	// The second grid on the position toolbar (CGridLook, all designs)
+	afx_msg void OnGrid2Toggle();
+	afx_msg void OnGrid2Smaller();
+	afx_msg void OnGrid2Larger();
+	afx_msg void OnUpdateGrid2Toggle(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateGrid2Smaller(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateGrid2Larger(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateGrid2Size(CCmdUI* pCmdUI);
+	static double NextGrid2Step(bool larger);
+	void Grid2Changed();
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 };

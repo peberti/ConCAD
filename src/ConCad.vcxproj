@@ -1595,6 +1595,7 @@
     <ClInclude Include="ShortcutsDlg.h" />
     <ClInclude Include="ConCadMultiModuleDoc.h" />
     <ClInclude Include="DrawModuleInfo.h" />
+    <ClInclude Include="GridLook.h" />
     <ClInclude Include="Log.h" />
     <ClInclude Include="BugReport.h" />
     <ClInclude Include="ExportBom.h" />

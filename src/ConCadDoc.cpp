@@ -7,6 +7,7 @@
  */
 
 #include "stdafx.h"
+#include <algorithm>
 #include "ConCad.h"
 #include "ConCadDoc.h"
 #include "ConCadRegistry.h" 
@@ -1167,6 +1168,111 @@ void CConCadDoc::SendToBack()
 
 	// Now re-insert them at the front
 	m_drawing.insert(m_drawing.begin(), selectedObjects.begin(), selectedObjects.end());
+}
+
+// The area an object covers, for the z-order step
+static CDRect ZOrderBox(CDrawingObject* obj)
+{
+	CDRect r(min(obj->m_point_a.x, obj->m_point_b.x), min(obj->m_point_a.y, obj->m_point_b.y),
+		max(obj->m_point_a.x, obj->m_point_b.x), max(obj->m_point_a.y, obj->m_point_b.y));
+	return r;
+}
+
+static bool ZOrderOverlaps(const CDRect& a, const CDRect& b)
+{
+	return a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
+}
+
+bool CConCadDoc::ZOrderStep(bool forward)
+{
+	if (!IsSelected())
+	{
+		return false;
+	}
+
+	// The selected objects (in drawing order) and where the first / last is
+	std::vector<CDrawingObject*> sel;
+	std::vector<CDRect> boxes;
+	drawingIterator first = m_drawing.end(), last = m_drawing.end();
+	for (drawingIterator it = m_drawing.begin(); it != m_drawing.end(); ++it)
+	{
+		if (IsSelected(*it))
+		{
+			sel.push_back(*it);
+			boxes.push_back(ZOrderBox(*it));
+			if (first == m_drawing.end())
+			{
+				first = it;
+			}
+			last = it;
+		}
+	}
+	if (sel.empty())
+	{
+		return false;
+	}
+
+	// The next unselected object above the topmost selected one (below the
+	// lowest) that overlaps one of them
+	CDrawingObject* target = NULL;
+	if (forward)
+	{
+		drawingIterator it = last;
+		for (++it; it != m_drawing.end() && target == NULL; ++it)
+		{
+			const CDRect r = ZOrderBox(*it);
+			for (size_t i = 0; i < boxes.size() && target == NULL; i++)
+			{
+				if (!IsSelected(*it) && (*it)->GetType() != xModuleInfo && ZOrderOverlaps(r, boxes[i]))
+				{
+					target = *it;
+				}
+			}
+		}
+	}
+	else
+	{
+		drawingIterator it = first;
+		while (it != m_drawing.begin() && target == NULL)
+		{
+			--it;
+			const CDRect r = ZOrderBox(*it);
+			for (size_t i = 0; i < boxes.size() && target == NULL; i++)
+			{
+				if (!IsSelected(*it) && (*it)->GetType() != xModuleInfo && ZOrderOverlaps(r, boxes[i]))
+				{
+					target = *it;
+				}
+			}
+		}
+	}
+	if (target == NULL)
+	{
+		return false;
+	}
+
+	// Take the selection out and put it back just above / below the target
+	// (keeping its own order); undo restores the old positions
+	BeginNewChangeSet();
+	for (size_t i = 0; i < sel.size(); i++)
+	{
+		MarkDeleteForUndo(sel[i]);
+		m_drawing.remove(sel[i]);
+	}
+	drawingIterator pos = std::find(m_drawing.begin(), m_drawing.end(), target);
+	if (forward)
+	{
+		++pos;
+	}
+	for (size_t i = 0; i < sel.size(); i++)
+	{
+		m_drawing.insert(pos, sel[i]);
+		MarkAdditionForUndo(sel[i]);
+		sel[i]->Display();
+	}
+	SetModifiedFlag(TRUE);
+	Invalidate();
+	return true;
 }
 
 // Remove an item from the drawing...

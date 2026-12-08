@@ -187,6 +187,7 @@ BEGIN_MESSAGE_MAP(CConCadView, CFolderView)
 	ON_WM_SYSKEYUP()
 	
 	ON_WM_KEYDOWN()
+	ON_WM_CHAR()
 
 	ON_WM_CLOSE()
 	ON_WM_VSCROLL()
@@ -852,8 +853,39 @@ void CConCadView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 			case 'U':
 				OnEditDuplicate();
 				break;
+			case VK_LEFT:
+			case VK_RIGHT:
+			case VK_UP:
+			case VK_DOWN:
+			{
+				// Move the selection one grid step
+				CConCadDoc *pDoc = GetCurrentDocument();
+				if (pDoc->GetEdit() != NULL && pDoc->GetEdit()->GetType() == xEditItem && pDoc->IsSelected())
+				{
+					const double step = pDoc->m_snap.GetGrid();
+					CDPoint r(nChar == VK_LEFT ? -step : nChar == VK_RIGHT ? step : 0, nChar == VK_UP ? -step : nChar == VK_DOWN ? step : 0);
+					static_cast<CDrawEditItem*>(pDoc->GetEdit())->Nudge(r);
+				}
+			}
+				break;
 		}
 	}
+}
+
+// + / -: the selection one step up / down in the z-order (as typed, so it
+// works on every keyboard layout and on the number pad)
+void CConCadView::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
+{
+	if ((nChar == _T('+') || nChar == _T('-')) && !IsWriteProtected())
+	{
+		CConCadDoc *pDoc = GetCurrentDocument();
+		if (pDoc->GetEdit() != NULL && pDoc->GetEdit()->GetType() == xEditItem && pDoc->IsSelected())
+		{
+			pDoc->ZOrderStep(nChar == _T('+'));
+		}
+		return;
+	}
+	CFolderView::OnChar(nChar, nRepCnt, nFlags);
 }
 
 void CConCadView::OnSysKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
@@ -2214,6 +2246,10 @@ static bool IsAllowedWhenWriteProtected(UINT nID)
 		case IDM_TOGGLE_GRIDSIZE:
 		case IDM_GRID_SMALLER:
 		case IDM_GRID_LARGER:
+		case IDM_GRID2_TOGGLE:
+		case IDM_GRID2_SMALLER:
+		case IDM_GRID2_LARGER:
+		case POSITIONBOX_GRID2SIZE:
 		case POSITIONBOX_GRIDSIZE:
 		case IDM_VIEW_OPTIONS:
 		case ID_OPTIONS_COLOURS:
@@ -2398,12 +2434,66 @@ void CConCadView::OnSpecialCreateModule()
 
 void CConCadView::PlaceModule(CLibraryStoreSymbol* theModule)
 {
-	CConCadDoc* pDoc = GetCurrentDocument();
-	CStream* pStream = theModule->m_pParent->GetMethodArchive();
+	CStream* pStream = theModule->m_pParent->GetMethodArchive(); // also loads the fields
 	if (pStream == NULL)
 	{
 		return;
 	}
+
+	// Keep the module's record and data: after each click another copy
+	// follows the mouse until Esc / right click
+	std::shared_ptr<CModuleToPlace> module = std::make_shared<CModuleToPlace>();
+	module->record = *theModule;
+	module->source = CDlgUpdateBox::ModuleLibraryName(CDlgUpdateBox::GetModuleType(*theModule), CDlgUpdateBox::GetModuleName(*theModule));
+	BYTE buffer[4096];
+	UINT n;
+	while ((n = pStream->Read(buffer, sizeof(buffer))) > 0)
+	{
+		module->data.Write(buffer, n);
+	}
+	delete pStream;
+
+	PlaceModuleCopy(GetCurrentDocument(), module, NULL);
+}
+
+int CConCadView::NextModuleNo(CConCadDoc* pDoc, const CString& source)
+{
+	int highest = 0;
+	CMultiSheetDoc* pParent = pDoc->GetParent();
+	const int sheets = pParent != NULL ? pParent->GetNumberOfSheets() : 1;
+	for (int s = 0; s < sheets; s++)
+	{
+		CConCadDoc* pSheet = pParent != NULL ? pParent->GetSheet(s) : pDoc;
+		if (pSheet == NULL)
+		{
+			continue;
+		}
+		for (drawingIterator it = pSheet->GetDrawingBegin(); it != pSheet->GetDrawingEnd(); ++it)
+		{
+			if ((*it)->GetType() != xModuleInfo)
+			{
+				continue;
+			}
+			CDrawModuleInfo* pInfo = static_cast<CDrawModuleInfo*>(*it);
+			if (pInfo->m_source.CompareNoCase(source) != 0)
+			{
+				continue;
+			}
+			for (size_t i = 0; i < pInfo->m_fields.size(); i++)
+			{
+				if (pInfo->m_fields[i].name.CompareNoCase(_T("No")) == 0)
+				{
+					highest = max(highest, _ttoi(pInfo->m_fields[i].value));
+				}
+			}
+		}
+	}
+	return highest + 1;
+}
+
+void CConCadView::PlaceModuleCopy(CConCadDoc* pDoc, const std::shared_ptr<CModuleToPlace>& module, const CDPoint* at)
+{
+	const CSymbolRecord& theModule = module->record;
 
 	// Same as Edit -> Paste: import the objects, then let them follow the
 	// mouse until the user clicks to drop them.
@@ -2412,65 +2502,130 @@ void CConCadView::PlaceModule(CLibraryStoreSymbol* theModule)
 	pDoc->SelectObject(NULL);
 	// The placed objects form one module (a group)
 	const int group = pDoc->GetNewGroupId();
-	if (pDoc->Import(*pStream, group))
+	module->data.Seek(0);
+	if (pDoc->Import(module->data, group))
 	{
+		// Does the module number its copies?  A {No} in its texts or
+		// fields, or a parameter "No"
+		bool usesNo = false;
+		for (selectIterator it = pDoc->GetSelectBegin(); it != pDoc->GetSelectEnd() && !usesNo; ++it)
+		{
+			usesNo = !(*it)->Find(_T("{no}")).IsEmpty();
+		}
+
 		// ... with its parameters: Name, Partnumber, Type and the
 		// module's fields.  The Name is the record's "Name" field (the
 		// library name is "<Type> - <Name>").
 		CDrawModuleInfo *pInfo = new CDrawModuleInfo(pDoc);
 		pInfo->m_group = group;
-		pInfo->m_fields[0].value = CDlgUpdateBox::GetModuleName(*theModule);
-		for (size_t i = 0; i < theModule->fields.size(); i++)
+		pInfo->m_fields[0].value = CDlgUpdateBox::GetModuleName(theModule);
+		for (size_t i = 0; i < theModule.fields.size(); i++)
 		{
-			if (theModule->fields[i].field_name.CompareNoCase(_T("Name")) == 0 || CDlgUpdateBox::IsObsoleteModuleField(theModule->fields[i])
-				|| CDrawModuleInfo::IsChoicesAttribute(theModule->fields[i].field_name))
+			CString value = theModule.fields[i].field_default;
+			value.MakeLower();
+			if (theModule.fields[i].field_name.CompareNoCase(_T("No")) == 0 || value.Find(_T("{no}")) >= 0)
+			{
+				usesNo = true;
+			}
+			if (theModule.fields[i].field_name.CompareNoCase(_T("Name")) == 0 || CDlgUpdateBox::IsObsoleteModuleField(theModule.fields[i])
+				|| CDrawModuleInfo::IsChoicesAttribute(theModule.fields[i].field_name))
 			{
 				continue;
 			}
 			CDrawModuleInfo::Field f;
-			f.name = theModule->fields[i].field_name;
-			f.value = theModule->fields[i].field_default;
+			f.name = theModule.fields[i].field_name;
+			f.value = theModule.fields[i].field_default;
 			pInfo->m_fields.push_back(f);
 		}
 		pInfo->EnsureStandardFields();
 		// ... and the parameters' choice lists (drop-downs in Tool Options)
-		for (size_t i = 0; i < theModule->fields.size(); i++)
+		for (size_t i = 0; i < theModule.fields.size(); i++)
 		{
 			CString field;
-			if (CDrawModuleInfo::IsChoicesAttribute(theModule->fields[i].field_name, &field))
+			if (CDrawModuleInfo::IsChoicesAttribute(theModule.fields[i].field_name, &field))
 			{
-				pInfo->SetChoices(field, theModule->fields[i].field_default);
+				pInfo->SetChoices(field, theModule.fields[i].field_default);
 			}
 		}
 		// ... and which choice lists are linked (by default Name and Partnumber)
 		pInfo->SetDefaultLinks();
-		for (size_t i = 0; i < theModule->fields.size(); i++)
+		for (size_t i = 0; i < theModule.fields.size(); i++)
 		{
-			if (theModule->fields[i].field_name.CompareNoCase(CDrawModuleInfo::LinksAttributeName()) == 0)
+			if (theModule.fields[i].field_name.CompareNoCase(CDrawModuleInfo::LinksAttributeName()) == 0)
 			{
-				pInfo->SetLinks(theModule->fields[i].field_default);
+				pInfo->SetLinks(theModule.fields[i].field_default);
 			}
 		}
 		for (size_t i = 0; i < pInfo->m_fields.size(); i++)
 		{
 			if (pInfo->m_fields[i].name.CompareNoCase(_T("Type")) == 0 && pInfo->m_fields[i].value.IsEmpty())
 			{
-				pInfo->m_fields[i].value = CDlgUpdateBox::GetModuleType(*theModule); // older module: its name
+				pInfo->m_fields[i].value = CDlgUpdateBox::GetModuleType(theModule); // older module: its name
 			}
 		}
+
+		// {No}: 01, 02, ... per module, continuing after the copies already
+		// placed in the design
+		if (usesNo)
+		{
+			pInfo->m_source = module->source;
+			CString no;
+			no.Format(_T("%02d"), NextModuleNo(pDoc, module->source));
+			bool found = false;
+			for (size_t i = 0; i < pInfo->m_fields.size(); i++)
+			{
+				if (pInfo->m_fields[i].name.CompareNoCase(_T("No")) == 0)
+				{
+					pInfo->m_fields[i].value = no;
+					found = true;
+				}
+			}
+			if (!found)
+			{
+				CDrawModuleInfo::Field f;
+				f.name = _T("No");
+				f.value = no;
+				pInfo->m_fields.push_back(f);
+			}
+
+			// Net labels and bus names are not resolved (the netlist uses
+			// them as typed): their {No} becomes the number now, so
+			// "Wire{No}" is the net Wire01, Wire02, ...
+			for (selectIterator it = pDoc->GetSelectBegin(); it != pDoc->GetSelectEnd(); ++it)
+			{
+				if ((*it)->GetType() == xLabelEx2 || (*it)->GetType() == xBusNameEx)
+				{
+					CDrawText* pLabel = static_cast<CDrawText*>(*it);
+					CString value = pLabel->GetValue();
+					for (int pos; (pos = CString(value).MakeLower().Find(_T("{no}"))) >= 0;)
+					{
+						value = value.Left(pos) + no + value.Mid(pos + 4);
+					}
+					if (value != pLabel->GetValue())
+					{
+						pLabel->SetText(value); // also its size
+					}
+				}
+			}
+		}
+
 		pDoc->Add(pInfo);
 		pDoc->Select(pInfo);
 
 		pDoc->PostPaste();
 		CDrawBlockImport *pImport = new CDrawBlockImport(pDoc);
+		pImport->m_module = module;
 		pDoc->SelectObject(pImport);
 		pImport->Import();
+		if (at != NULL)
+		{
+			pImport->Move(*at, *at); // the next copy starts at the click
+		}
 	}
 	else
 	{
 		pDoc->SelectObject(new CDrawEditItem(pDoc));
 	}
-	delete pStream;
 }
 
 // Esc: back to the select tool; in the select tool it also finishes

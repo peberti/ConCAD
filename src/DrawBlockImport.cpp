@@ -79,6 +79,16 @@ void CDrawBlockImport::LButtonDown(CDPoint p, CDPoint)
 		m_pDesign->UnSelect();
 		m_segment = 1;
 
+		if (m_module)
+		{
+			// A module: place the next copy at once (this tool is replaced
+			// and deleted, so only locals from here)
+			std::shared_ptr<CModuleToPlace> module = m_module;
+			CConCadDoc *pDesign = m_pDesign;
+			CConCadView::PlaceModuleCopy(pDesign, module, &p);
+			return;
+		}
+
 		// Now de-select back to the edit item
 		m_pDesign->SelectObject(new CDrawEditItem(m_pDesign));
 	}

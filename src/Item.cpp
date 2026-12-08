@@ -542,7 +542,22 @@ void CDrawEditItem::Paint(CContext &dc, paint_options options)
 	dc.Rectangle(CDRect(m_point_a.x, m_point_a.y, m_point_b.x, m_point_b.y));
 }
 
+// Rulers lie behind the other objects: an object on (or as close as) a
+// ruler is picked rather than the ruler; the ruler only when it is clearly
+// the closer one
 CDrawingObject* CDrawEditItem::GetClosestObject(CDPoint p)
+{
+	CDrawingObject* object = GetClosestObject(p, false);
+	CDrawingObject* ruler = GetClosestObject(p, true);
+	if (object == NULL || ruler == NULL)
+	{
+		return object != NULL ? object : ruler;
+	}
+	const double pixel = 1.0 / m_pDesign->GetTransform().GetZoomFactor();
+	return ruler->DistanceFromPoint(p) + 2 * pixel < object->DistanceFromPoint(p) ? ruler : object;
+}
+
+CDrawingObject* CDrawEditItem::GetClosestObject(CDPoint p, bool rulers)
 {
 	// Search each object in turn
 	CDrawingObject* closest_object = NULL;
@@ -553,6 +568,11 @@ CDrawingObject* CDrawEditItem::GetClosestObject(CDPoint p)
 	while (it != m_pDesign->GetDrawingEnd())
 	{
 		CDrawingObject *pointer = *it;
+		if ((pointer->GetType() == xRuler) != rulers)
+		{
+			++it;
+			continue;
+		}
 
 		double distance = pointer->DistanceFromPoint(p);
 		if (distance <= closest_distance)
@@ -582,6 +602,28 @@ CDrawingObject* CDrawEditItem::GetClosestObject(CDPoint p)
 	}
 
 	return closest_object;
+}
+
+// Arrow keys: move the selection by r (one grid step) like a mouse move -
+// wires attached to it follow (Ctrl+drag behaviour swapped as for the mouse
+// when auto-drag is off).  Undone with the rest of the selection's moves.
+void CDrawEditItem::Nudge(CDPoint r)
+{
+	if (!m_pDesign->IsSelected() || InMove || InSelectByDrag || EditMethodText != -1 || IsReadOnlyDesign(m_pDesign))
+	{
+		return;
+	}
+	m_pDesign->SetSelectable(NULL);
+	if (m_pDesign->GetOptions()->GetAutoDrag())
+	{
+		m_drag_utils.Drag(r);
+	}
+	else
+	{
+		m_drag_utils.Move(r);
+	}
+	m_pDesign->SetModifiedFlag(TRUE);
+	m_pDesign->Invalidate();
 }
 
 void CDrawEditItem::LButtonUp(CDPoint p, CDPoint no_snap_p)

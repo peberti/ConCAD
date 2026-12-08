@@ -2442,6 +2442,101 @@ Files: `src/MainFrm.h/.cpp` (`UpdateToolWindow`, title), `src/ConCad.cpp`
 
 ---
 
+## 68. Fix: Ctrl+C / Ctrl+X / Ctrl+V in dialogs
+
+In a modal dialog (e.g. Store Module) text could be selected but not
+copied, cut or pasted with the keys. MFC offers a modal dialog's key
+presses to the main window's accelerators; the main window is disabled
+while the dialog is open, and `TranslateAccelerator` swallows the key for
+a disabled window without sending the command. `CMainFrame` now skips its
+accelerators for keys of other windows while it is disabled. Modeless
+windows (Tool Options, Find) are unaffected.
+
+Files: `src/MainFrm.h/.cpp` (`PreTranslateMessage`).
+
+---
+
+## 69. Place a module several times; {No} numbers the copies
+
+- After a module from the library is dropped, the next copy follows the
+  mouse at once, so several can be placed in a row. Esc or a right click
+  ends (the copy following the mouse is not placed). Each copy is its
+  own module and its own undo step.
+- A module that contains the token `{No}` (in a text, a note, a label, a
+  symbol field or a parameter value) or has a parameter `No` gets a `No`
+  parameter on each copy: `01`, `02`, `03`, ... The first copy gets one
+  more than the highest No of the copies of the same library module
+  already in the design (all sheets), so placing more later continues
+  the series. A right-clicked (not placed) copy does not use up a number.
+  The value can be changed in Tool Options like any parameter.
+- Net labels and bus names are used by the netlist exactly as typed (no
+  token is resolved in them), so their `{No}` is replaced by the number
+  when the copy is placed: a label `Wire{No}` becomes the nets `Wire01`,
+  `Wire02`, ... Unlike texts, such a label keeps that number if No is
+  changed later in Tool Options. Nothing else counts up by itself: a
+  label `Wire1` stays `Wire1` in every copy.
+- "Same module" is the library name ("<Type> - <Name>") it was placed
+  from, kept on the placed module as `source="..."` on `<MODULEINFO>` -
+  written only for modules that use {No}; older builds ignore it.
+  Copies pasted with Ctrl+C / Ctrl+V keep their number.
+
+Files: `src/ConCadView.h/.cpp` (`PlaceModule`, `PlaceModuleCopy`,
+`NextModuleNo`, `CModuleToPlace`), `src/Object.h` + `src/DrawBlockImport.cpp`
+(`CDrawBlockImport::m_module`), `src/DrawModuleInfo.h/.cpp` (`m_source`).
+
+---
+
+## 70. Arrow keys move the selection; rulers lie behind the objects
+
+- With objects selected (select tool, the drawing has the focus), each
+  press of an arrow key moves them one grid step. It works like moving
+  with the mouse: wires attached to the selection follow (with "auto
+  drag" off they stay, as for the mouse). The moves of one selection are
+  one undo step, like a mouse move. Not on a write-protected version.
+- Rulers lie behind the other objects: they are drawn first, and a click
+  (or the hover highlight) on a wire, line, etc. that lines up with a
+  ruler picks that object. The ruler is picked only where it is clearly
+  closer (more than 2 pixels) than any other object.
+
+Files: `src/ConCadView.cpp` (`OnKeyDown`), `src/Item.cpp` + `src/Object.h`
+(`CDrawEditItem::Nudge`, `GetClosestObject`), `src/Paint.cpp`.
+
+---
+
+## 71. + / - change the z-order; a second grid; grid colour and weight
+
+- With objects selected, **+** moves them one step up in the z-order and
+  **-** one step down (the number-pad keys too). One step = past the
+  next object above (below) the selection that it overlaps, so every
+  press has a visible effect; nothing happens when none overlaps. Each
+  press is one undo step. (Bring to Front / Send to Back in the context
+  menu still go all the way.)
+- Options -> Settings -> Grid:
+  - **Colour** and **Weight** (1-3 pixels) of the snap grid's dots.
+  - **Second grid (only drawn, no snapping)**: Show, Spacing in mm,
+    Colour and Weight (line width) - drawn as small crosses under the
+    snap grid's dots. Like the snap grid it is hidden when its points
+    would be closer than 10 pixels at the zoom.
+- The position toolbar has the second grid too, after the snap grid's
+  size: a **second grid** button (four small crosses; pressed while it is
+  shown), **-**, its spacing in mm, **+**, `mm`. - / + step through 0.5,
+  1, 2, 2.5, 5, 10, 20, 25, 50 and 100 mm (a user-set spacing steps to
+  the next one) and also switch the second grid on. The toolbar and the
+  Grid settings page change the same settings. The saved toolbar button
+  lists are cleared once more on the first start
+  (`Settings\ToolbarButtons` = 3).
+  These are user settings (registry: `GridColour`, `GridWeight`,
+  `Grid2Show`, `Grid2Spacing`, `Grid2Colour`, `Grid2Weight`) for all
+  designs, not saved in the design file.
+
+Files: `src/ConCadDoc.h/.cpp` (`ZOrderStep`), `src/ConCadView.h/.cpp`
+(`OnChar`), `src/GridLook.h` (new), `src/Paint.cpp`, `src/OptionsSheets.h/.cpp`,
+`src/ConCad.rc` (`IDD_GRID`, `IDR_POSITION` toolbar), `src/resource.h`,
+`src/MainFrm.h/.cpp` (second grid commands), `src/DlgPositionBox.h/.cpp`,
+`src/res/gridset.bmp`, `src/ConCad.cpp`, project files.
+
+---
+
 ## File-format compatibility
 
 All changes are **additive** to the XML `.dsn` format. Files saved by
@@ -3068,3 +3163,31 @@ XML-saved files.
     options; click empty space: Tool options. Library -> Edit a library:
     the Tool Options window disappears; switch back to the design: it
     returns.
+85. **Copy in dialogs** - Ctrl+M (Store Module): in the Value cell,
+    select text, Ctrl+C, move to another cell, Ctrl+V: it is pasted.
+    Ctrl+X cuts. Same in File -> Design Details text fields. In the
+    drawing, Ctrl+C / Ctrl+V still copy and paste objects.
+86. **Repeat module / {No}** - store a module with a text `W{No}`. Place
+    it: after the click another copy follows the mouse; click twice more,
+    then Esc. The texts read W01, W02, W03 and Tool Options shows No 01,
+    02, 03. A net label `Wire{No}` in the module reads Wire01, Wire02,
+    Wire03 and the netlist has those three nets. Place it again: W04
+    follows. On another sheet: W05. A module without {No} has no No
+    parameter. Ctrl+Z removes the copies one by one. Save, reopen, place
+    again: continues after the highest.
+87. **Arrow keys / rulers** - select a component with wires attached,
+    press Right 3 times: it moves 3 grid steps, the wires follow; Ctrl+Z
+    puts it back. Select several objects: the arrows move them together.
+    Place a horizontal ruler, draw a wire exactly on it: clicking the wire
+    selects the wire and the wire is drawn over the ruler; clicking the
+    ruler away from the wire selects the ruler.
+88. **Z-order / second grid** - draw two overlapping filled rectangles,
+    select the lower one, press +: it is drawn over the other; - puts it
+    back under; Ctrl+Z undoes a step. + on an object that overlaps
+    nothing above it does nothing. Options -> Settings -> Grid: set the
+    grid colour to red, weight 2: the dots are red and bigger. Tick the
+    second grid, spacing 10 mm, colour blue: blue crosses every 10 mm,
+    snapping still on the normal grid. Restart: settings kept. Toolbar:
+    after `- 2.0 + mm` comes `[#] - 10.0 + mm`; [#] hides / shows the
+    crosses, - / + step 5.0, 2.5, ... / 20.0, 25.0, ...; the Grid page
+    shows the same values afterwards.

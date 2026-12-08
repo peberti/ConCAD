@@ -20,6 +20,7 @@
 #include "ShortcutsDlg.h"
 #include "ConsatTheme.h"
 #include "ConCadView.h"
+#include "GridLook.h"
 
 #include <dde.h>
 
@@ -53,6 +54,13 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_UPDATE_COMMAND_UI(IDM_VIEW_CONSATTHEME, OnUpdateViewConsatTheme)
 //	ON_MESSAGE(WM_DDE_EXECUTE, OnDDEExecute)
 	ON_REGISTERED_MESSAGE(AFX_WM_RESETTOOLBAR, OnToolbarReset)
+	ON_COMMAND(IDM_GRID2_TOGGLE, OnGrid2Toggle)
+	ON_COMMAND(IDM_GRID2_SMALLER, OnGrid2Smaller)
+	ON_COMMAND(IDM_GRID2_LARGER, OnGrid2Larger)
+	ON_UPDATE_COMMAND_UI(IDM_GRID2_TOGGLE, OnUpdateGrid2Toggle)
+	ON_UPDATE_COMMAND_UI(IDM_GRID2_SMALLER, OnUpdateGrid2Smaller)
+	ON_UPDATE_COMMAND_UI(IDM_GRID2_LARGER, OnUpdateGrid2Larger)
+	ON_UPDATE_COMMAND_UI(POSITIONBOX_GRID2SIZE, OnUpdateGrid2Size)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
@@ -417,6 +425,106 @@ void CMainFrame::setGridSize(double grid, int units)
 	m_wndPositionBox.SetGridSize(grid, units);
 }
 
+// While a modal dialog is open (this window is disabled) its keys must not
+// go through our accelerators: MFC offers them to the main window, and
+// TranslateAccelerator swallows Ctrl+C / Ctrl+X / Ctrl+V etc. for a
+// disabled window without sending the command - the dialog's text boxes
+// would never get them.
+BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
+{
+	if (pMsg->message >= WM_KEYFIRST && pMsg->message <= WM_KEYLAST && !IsWindowEnabled()
+		&& pMsg->hwnd != m_hWnd && !::IsChild(m_hWnd, pMsg->hwnd))
+	{
+		return FALSE;
+	}
+	return CMDIFrameWndEx::PreTranslateMessage(pMsg);
+}
+
+// The second grid's sizes (mm) for the - / + buttons
+double CMainFrame::NextGrid2Step(bool larger)
+{
+	static const double steps[] = { 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100 };
+	const int count = sizeof(steps) / sizeof(steps[0]);
+	const double spacing = CGridLook::Get().spacing2;
+	const double eps = 1e-6;
+	if (larger)
+	{
+		for (int i = 0; i < count; i++)
+		{
+			if (steps[i] > spacing + eps)
+			{
+				return steps[i];
+			}
+		}
+	}
+	else
+	{
+		for (int i = count - 1; i >= 0; i--)
+		{
+			if (steps[i] < spacing - eps)
+			{
+				return steps[i];
+			}
+		}
+	}
+	return 0;
+}
+
+void CMainFrame::Grid2Changed()
+{
+	CGridLook::Get().Save();
+	RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN); // every open drawing
+}
+
+void CMainFrame::OnGrid2Toggle()
+{
+	CGridLook::Get().show2 = !CGridLook::Get().show2;
+	Grid2Changed();
+}
+
+void CMainFrame::OnGrid2Smaller()
+{
+	const double step = NextGrid2Step(false);
+	if (step > 0)
+	{
+		CGridLook::Get().spacing2 = step;
+		CGridLook::Get().show2 = true; // changing its size shows it
+		Grid2Changed();
+	}
+}
+
+void CMainFrame::OnGrid2Larger()
+{
+	const double step = NextGrid2Step(true);
+	if (step > 0)
+	{
+		CGridLook::Get().spacing2 = step;
+		CGridLook::Get().show2 = true;
+		Grid2Changed();
+	}
+}
+
+void CMainFrame::OnUpdateGrid2Toggle(CCmdUI* pCmdUI)
+{
+	pCmdUI->SetCheck(CGridLook::Get().show2 ? 1 : 0);
+}
+
+void CMainFrame::OnUpdateGrid2Smaller(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(NextGrid2Step(false) > 0);
+}
+
+void CMainFrame::OnUpdateGrid2Larger(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(NextGrid2Step(true) > 0);
+}
+
+void CMainFrame::OnUpdateGrid2Size(CCmdUI* pCmdUI)
+{
+	m_wndPositionBox.SetGrid2Size(CGridLook::Get().spacing2);
+	pCmdUI->Enable(FALSE);
+}
+
 void CMainFrame::UpdateToolWindow()
 {
 	if (runAsConsoleApp || g_EditToolBar.GetSafeHwnd() == NULL)
@@ -503,6 +611,14 @@ LRESULT CMainFrame::OnToolbarReset(WPARAM wp, LPARAM)
 			CToolbarLabel units(POSITIONBOX_GRIDUNITS, 30);
 			units.m_strText = "";
 			m_wndPositionBox.ReplaceButton(POSITIONBOX_GRIDUNITS, units);
+
+			// the second grid's spacing and unit
+			CMFCToolBarEditBoxButton grid2Size(POSITIONBOX_GRID2SIZE, GetCmdMgr()->GetCmdImage(POSITIONBOX_GRID2SIZE, FALSE), 128UL, 40);
+			grid2Size.m_strText = "";
+			m_wndPositionBox.ReplaceButton(POSITIONBOX_GRID2SIZE, grid2Size);
+			CToolbarLabel units2(POSITIONBOX_GRID2UNITS, 30);
+			units2.m_strText = "mm";
+			m_wndPositionBox.ReplaceButton(POSITIONBOX_GRID2UNITS, units2);
 
 			break;
 		}

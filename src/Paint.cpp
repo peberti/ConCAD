@@ -27,6 +27,7 @@
 #include "ruler.h"
 #include "ConCadRegistry.h"
 #include "UserColor.h"
+#include "GridLook.h"
 
 /////////////////////////////////////////////////////////////////////////////
 // CConCadView drawing
@@ -106,6 +107,35 @@ void CConCadView::OnDraw(CDC* pDC)
 			if (Start.x < 0) dc.Rectangle(CDRect(0, Start.y, Start.x, End.y));
 			if (Start.y < 0) dc.Rectangle(CDRect(Start.x, 0, End.x, Start.y));
 
+			const CGridLook& look = CGridLook::Get();
+			const CPoint pageBounds = GetCurrentDocument()->GetDetails().GetPageBoundsAsPoint();
+			const CDPoint page(pageBounds.x, pageBounds.y);
+			CDC* pGridDC = dc.GetDC();
+
+			// The second grid (only drawn, no snapping): small crosses,
+			// under the snap grid's dots
+			const double grid2 = look.spacing2 * PIXELSPERMM;
+			if (look.show2 && grid2 > 0 && dc.GetTransform().doubleScale(grid2) > 10)
+			{
+				CPen pen(PS_SOLID, look.weight2, look.colour2);
+				CPen* pOldPen = pGridDC->SelectObject(&pen);
+				const int arm = 2 + look.weight2; // half the cross, in pixels
+				const double x0 = max(0.0, floor(dc.GetTransform().GetOrigin().x / grid2) * grid2);
+				const double y0 = max(0.0, floor(dc.GetTransform().GetOrigin().y / grid2) * grid2);
+				for (double xp = x0; xp < End.x && xp <= page.x; xp += grid2)
+				{
+					for (double yp = y0; yp < End.y && yp <= page.y; yp += grid2)
+					{
+						const CPoint q = dc.GetTransform().Scale(CDPoint(xp, yp));
+						pGridDC->MoveTo(q.x - arm, q.y);
+						pGridDC->LineTo(q.x + arm + 1, q.y);
+						pGridDC->MoveTo(q.x, q.y - arm);
+						pGridDC->LineTo(q.x, q.y + arm + 1);
+					}
+				}
+				pGridDC->SelectObject(pOldPen);
+			}
+
 			// Fill this region with a grid
 			double grid = GetCurrentDocument()->m_snap.GetGrid();
 			double SGrid = dc.GetTransform().doubleScale(grid);
@@ -124,7 +154,17 @@ void CConCadView::OnDraw(CDC* pDC)
 				{
 					for (double yp = y >= 0 ? y : 0; yp < End.y && yp < GetCurrentDocument()->GetDetails().GetPageBoundsAsPoint().y; yp += grid)
 					{
-						dc.SetPixel(CDPoint(xp, yp), 0);
+						if (look.weight <= 1)
+						{
+							dc.SetPixel(CDPoint(xp, yp), look.colour);
+						}
+						else
+						{
+							// a square dot, weight pixels wide
+							const CPoint q = dc.GetTransform().Scale(CDPoint(xp, yp));
+							const int d = look.weight / 2;
+							pGridDC->FillSolidRect(q.x - d, q.y - d, look.weight, look.weight, look.colour);
+						}
 					}
 				}
 			}
@@ -141,23 +181,30 @@ void CConCadView::OnDraw(CDC* pDC)
 
 		GetCurrentDocument()->GetSelectBegin();
 
-		drawingIterator it = GetCurrentDocument()->GetDrawingBegin();
-		while (it != GetCurrentDocument()->GetDrawingEnd())
+		// Rulers first, so the other objects are drawn over them
+		for (int pass = 0; pass < 2; pass++)
 		{
-			CDrawingObject *obj = *it;
-
-			selected = !pDC->IsPrinting() && GetCurrentDocument()->IsSelected(obj);
-			paint_options options = selected ? draw_selected : draw_normal;
-
-			if (!pDC->IsPrinting() || !obj->IsConstruction())
+			drawingIterator it = GetCurrentDocument()->GetDrawingBegin();
+			while (it != GetCurrentDocument()->GetDrawingEnd())
 			{
-				if (pDC->IsPrinting() || obj->IsInside(Start.x, End.x, Start.y, End.y))
+				CDrawingObject *obj = *it;
+				++it;
+				if ((obj->GetType() == xRuler) != (pass == 0))
 				{
-					obj->Paint(dc, options);
+					continue;
+				}
+
+				selected = !pDC->IsPrinting() && GetCurrentDocument()->IsSelected(obj);
+				paint_options options = selected ? draw_selected : draw_normal;
+
+				if (!pDC->IsPrinting() || !obj->IsConstruction())
+				{
+					if (pDC->IsPrinting() || obj->IsInside(Start.x, End.x, Start.y, End.y))
+					{
+						obj->Paint(dc, options);
+					}
 				}
 			}
-
-			++it;
 		}
 
 		// Frame the selected modules and the module being edited

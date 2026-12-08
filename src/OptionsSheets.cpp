@@ -29,6 +29,7 @@
 #include "UserColor.h"
 #include "ExportBom.h"
 #include "DlgPositionBox.h"
+#include "GridLook.h"
 #include <afxdlgs.h>
 
 IMPLEMENT_DYNCREATE( COptionsGrid, CPropertyPage )
@@ -57,6 +58,10 @@ void COptionsGrid::DoDataExchange(CDataExchange* pDX)
 	//{{AFX_DATA_MAP(COptionsGrid)
 	// NOTE: the ClassWizard will add DDX and DDV calls here
 	//}}AFX_DATA_MAP
+	DDX_Control(pDX, GRIDBOX_COLOUR, m_colour);
+	DDX_Control(pDX, GRIDBOX2_COLOUR, m_colour2);
+	DDX_Control(pDX, GRIDBOX_WEIGHT, m_weight);
+	DDX_Control(pDX, GRIDBOX2_WEIGHT, m_weight2);
 }
 
 BEGIN_MESSAGE_MAP(COptionsGrid, CPropertyPage)
@@ -92,6 +97,23 @@ BOOL COptionsGrid::OnInitDialog()
 
 	// Set up the display of the grid spacing correctly
 	OnChange();
+
+	// The look of the grid and of the second grid
+	const CGridLook& look = CGridLook::Get();
+	m_colour.SetColor(look.colour);
+	m_colour.EnableOtherButton(_T("More colours..."));
+	m_colour2.SetColor(look.colour2);
+	m_colour2.EnableOtherButton(_T("More colours..."));
+	const TCHAR* const weights[] = { _T("1"), _T("2"), _T("3") };
+	for (int i = 0; i < 3; i++)
+	{
+		m_weight.AddString(weights[i]);
+		m_weight2.AddString(weights[i]);
+	}
+	m_weight.SetCurSel(look.weight - 1);
+	m_weight2.SetCurSel(look.weight2 - 1);
+	CheckDlgButton(GRIDBOX2_SHOW, look.show2 ? BST_CHECKED : BST_UNCHECKED);
+	SetDlgItemText(GRIDBOX2_SPACING, CDlgPositionBox::FormatGridMm(look.spacing2 * 10.0 * PIXELSPERMM));
 
 	return TRUE; // return TRUE unless you set the focus to a control
 	// EXCEPTION: OCX Property Pages should return FALSE
@@ -169,6 +191,23 @@ BOOL COptionsGrid::OnApply()
 
 	GetDocument()->GetOptions()->SetGridShow(ShowGrid == TRUE);
 	GetDocument()->GetOptions()->SetUnits(Units == TRUE);
+
+	// The look of the grids (user settings, all designs)
+	CGridLook& look = CGridLook::Get();
+	look.colour = m_colour.GetColor() == (COLORREF) -1 ? RGB(0, 0, 0) : m_colour.GetColor();
+	look.colour2 = m_colour2.GetColor() == (COLORREF) -1 ? RGB(160, 160, 160) : m_colour2.GetColor();
+	look.weight = CGridLook::ClampWeight(m_weight.GetCurSel() + 1);
+	look.weight2 = CGridLook::ClampWeight(m_weight2.GetCurSel() + 1);
+	look.show2 = IsDlgButtonChecked(GRIDBOX2_SHOW) == BST_CHECKED;
+	CString spacing2;
+	GetDlgItemText(GRIDBOX2_SPACING, spacing2);
+	spacing2.Replace(_T(','), _T('.'));
+	if (_tstof(spacing2) > 0)
+	{
+		look.spacing2 = _tstof(spacing2);
+	}
+	look.Save();
+	AfxGetMainWnd()->RedrawWindow(NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN); // every open drawing
 
 	// Write the settings to the registry
 	CRegistry::Set("ShowGrid", ShowGrid);

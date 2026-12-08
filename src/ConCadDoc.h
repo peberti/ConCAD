@@ -270,6 +270,9 @@ public:
 	// Change the Z-order of the selected objects
 	void BringToFront();
 	void SendToBack();
+	// + / -: the selection one step up / down in the z-order - past the
+	// next object above (below) it that it overlaps; false if there is none
+	bool ZOrderStep(bool forward);
 
 	// Is this object still in the drawing (to compenstate for different things
 	// that can delete objects in drawings, whilst others have pointers to them)

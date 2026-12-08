@@ -24,6 +24,10 @@ void CDrawModuleInfo::SaveXML(CXMLWriter &xml)
 	{
 		xml.addAttribute(_T("bom"), _T("exclude")); // only when set: older builds ignore it
 	}
+	if (!m_source.IsEmpty())
+	{
+		xml.addAttribute(_T("source"), m_source); // only for modules numbered with {No}
+	}
 	if (!HasDefaultLinks())
 	{
 		xml.addAttribute(_T("linked"), GetLinkList()); // only when not Name + Partnumber
@@ -47,6 +51,8 @@ void CDrawModuleInfo::LoadXML(CXMLReader &xml)
 	m_fields.clear();
 	CString bom;
 	m_excludeFromBom = xml.getAttribute(_T("bom"), bom) && bom.CompareNoCase(_T("exclude")) == 0;
+	m_source.Empty();
+	xml.getAttribute(_T("source"), m_source);
 	CString links;
 	const bool hasLinks = xml.getAttribute(_T("linked"), links) != 0;
 	xml.intoTag();

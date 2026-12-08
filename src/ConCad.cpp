@@ -437,7 +437,7 @@ static void ResetOldToolbarLayout(CWinApp* pApp)
 //   1: Export BoM moved next to Export PDF
 static void ResetOldToolbarButtons(CWinApp* pApp)
 {
-	const int TOOLBAR_BUTTONS = 2; // 2: grid - / + buttons on the position toolbar
+	const int TOOLBAR_BUTTONS = 3; // 2: grid - / + buttons on the position toolbar; 3: second grid buttons
 	if (pApp->GetProfileInt(_T("Settings"), _T("ToolbarButtons"), 0) >= TOOLBAR_BUTTONS)
 	{
 		return;

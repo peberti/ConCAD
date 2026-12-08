@@ -62,6 +62,8 @@ public:
 	void SetGridSize(double grid, int units);
 	// A grid size (GetAccurateGrid units) in mm: "2.0", "0.25"
 	static CString FormatGridMm(double grid);
+	// The second grid's spacing (mm)
+	void SetGrid2Size(double mm);
 
 	// Dialog Data
 	//{{AFX_DATA(CDlgPositionBox)

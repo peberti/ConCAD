@@ -27,6 +27,7 @@ public:
 
 	std::vector<Field> m_fields; // [0] Name, then Partnumber, Type and the module's own fields
 	bool m_excludeFromBom; // left out of File -> Export BoM (Module Tool Options)
+	CString m_source; // the library module it was placed from ("<Type> - <Name>"), set when it uses {No}
 	enum
 	{
 		FixedFields = 1
