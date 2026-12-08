@@ -572,19 +572,23 @@ namespace ConCadLibraryOrganizer
 			get { return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ConCAD"), "library"); }
 		}
 
-		// ConCAD's library lists, then anything else in the library folder
+		// ConCAD's library lists.  Only if ConCAD has none yet (never run
+		// on this machine) the libraries in the library folder - a library
+		// removed from ConCAD stays in that folder and must not come back.
 		public static List<string> FindLibraries()
 		{
 			List<string> found = new List<string>();
+			bool haveLists = false;
 			using (RegistryKey k = Registry.CurrentUser.OpenSubKey(ConCadKey))
 			{
 				if (k != null)
 				{
+					haveLists = k.GetValue("Libraries") != null || k.GetValue("ModuleLibraries") != null;
 					AddList(found, k.GetValue("Libraries") as string, ".TCLib", ".CCMod");
 					AddList(found, k.GetValue("ModuleLibraries") as string, ".CCMod", ".TCLib");
 				}
 			}
-			if (Directory.Exists(LibraryFolder))
+			if (!haveLists && Directory.Exists(LibraryFolder))
 			{
 				foreach (string pattern in new string[] { "*.TCLib", "*.CCMod" })
 				{
@@ -1115,7 +1119,13 @@ namespace ConCadLibraryOrganizer
 				}
 				Places.SetSetting("Left", left.Library == null ? "" : left.Library.Path);
 				Places.SetSetting("Right", right.Library == null ? "" : right.Library.Path);
-				Places.SetSetting("Opened", string.Join("|", libraries.Select(l => l.Path).ToArray()));
+				// Only the libraries opened here that ConCAD does not list:
+				// ConCAD's own come from its list, so one removed in ConCAD
+				// does not come back.  ("Opened", which kept every library
+				// shown, is no longer read.)
+				List<string> attached = Places.FindLibraries();
+				Places.SetSetting("OpenedOther", string.Join("|", libraries.Select(l => l.Path)
+					.Where(p => !attached.Any(a => string.Equals(a, p, StringComparison.OrdinalIgnoreCase))).ToArray()));
 			};
 
 			ShowEntry(null, null);
@@ -1246,7 +1256,7 @@ namespace ConCadLibraryOrganizer
 			{
 				AddLibrary(p);
 			}
-			foreach (string p in Places.GetSetting("Opened").Split('|'))
+			foreach (string p in Places.GetSetting("OpenedOther").Split('|'))
 			{
 				if (p.Length > 0 && File.Exists(p))
 				{

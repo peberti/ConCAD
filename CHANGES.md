@@ -1336,8 +1336,9 @@ libraries without opening ConCAD. Build it with `build.bat` in that folder.
 It uses the C# compiler and SQLite that come with Windows 10/11, so no
 Visual Studio is needed.
 
-- Two libraries side by side (ConCAD's library lists plus everything in
-  `Documents\ConCAD\library`; *Open...* for others, *New...* creates an
+- Two libraries side by side (ConCAD's library lists - the files in
+  `Documents\ConCAD\library` only while ConCAD has no list yet, see §76;
+  *Open...* for others, *New...* creates an
   empty `.TCLib` or `.CCMod` and can add it to ConCAD's list).
 - **Move / Copy** the selected symbols or modules with the buttons in the
   middle, or drag them (Ctrl+drag copies). Modules only go into `.CCMod`,
@@ -2625,6 +2626,23 @@ Files: `src/ListOfStyles.h/.cpp` (`LineStyle::Thickness` is a double,
 
 ---
 
+## 76. Library Organizer lists only the libraries attached in ConCAD
+
+The Library Organizer showed every library in `Documents\ConCAD\library`
+next to ConCAD's own, also ones removed from ConCAD (they stay in that
+folder), and remembered all of them for the next start.
+
+- The list is ConCAD's library and module library lists. The folder is
+  searched only when ConCAD has no lists yet (never run on this PC).
+- Libraries opened with *Open...* that ConCAD does not list are still
+  remembered between runs (new setting `OpenedOther`; the old `Opened`,
+  which kept every library shown, is not read any more).
+
+Files: `tools/LibraryOrganizer/LibraryOrganizer.cs` (`Places.FindLibraries`,
+the closing handler).
+
+---
+
 ## File-format compatibility
 
 All changes are **additive** to the XML `.dsn` format. Files saved by
@@ -3302,3 +3320,7 @@ XML-saved files.
     shows `2.5`). The file has `<THICKNESS>3</THICKNESS>` +
     `<THICKNESS_EXACT>2.5</THICKNESS_EXACT>`; a style of 2 has no
     THICKNESS_EXACT. Rectangle, polygon and note frames likewise.
+93. **Organizer list** - remove a library in Library Setup (the file
+    stays in `Documents\ConCAD\library`), click Organize: it is not in
+    the list. Open it with *Open...*, close and start the Organizer again:
+    it is listed (remembered). Attach it again in ConCAD: listed as before.
