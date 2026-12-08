@@ -60,6 +60,8 @@ public:
 	// Change the text in the Dialog
 	void SetPosition(const CString s);
 	void SetGridSize(double grid, int units);
+	// A grid size (GetAccurateGrid units) in mm: "2.0", "0.25"
+	static CString FormatGridMm(double grid);
 
 	// Dialog Data
 	//{{AFX_DATA(CDlgPositionBox)

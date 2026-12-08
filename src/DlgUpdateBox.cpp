@@ -44,6 +44,26 @@ CDlgUpdateBox::CDlgUpdateBox(CWnd* pParentWnd) :
 	m_bModule = false;
 	m_bChooseLibrary = false;
 	m_pInplace = NULL;
+	m_inSetFocus = false;
+	m_destroying = false;
+}
+
+// Closes the in-place control.  Destroying it can move the focus to the
+// list, whose NM_SETFOCUS would open a new editor while the old window is
+// still being destroyed: m_destroying stops that.
+void CDlgUpdateBox::DestroyInplace()
+{
+	if (m_pInplace != NULL)
+	{
+		CWnd* pWnd = m_pInplace;
+		m_pInplace = NULL;
+		m_destroying = true;
+		if (pWnd->GetSafeHwnd() != NULL)
+		{
+			pWnd->DestroyWindow();
+		}
+		m_destroying = false;
+	}
 }
 
 #define IDC_UPDATE_INPLACE_COMBO 103
@@ -140,10 +160,13 @@ BOOL CDlgUpdateBox::OnInitDialog()
 		CRect client;
 		m_list.GetClientRect(client);
 		const int name = 110;
-		const int value = 180;
+		const int value = 170;
+		const int link = 36;
 		m_list.InsertColumn(0, _T("Parameter"), LVCFMT_LEFT, name);
 		m_list.InsertColumn(1, _T("Value"), LVCFMT_LEFT, value);
-		m_list.InsertColumn(2, _T("Choices (a; b; c)"), LVCFMT_LEFT, max(100, client.Width() - name - value - GetSystemMetrics(SM_CXVSCROLL)));
+		m_list.InsertColumn(2, _T("Choices (a; b; c)"), LVCFMT_LEFT,
+			max(100, client.Width() - name - value - link - GetSystemMetrics(SM_CXVSCROLL)));
+		m_list.InsertColumn(3, _T("Link"), LVCFMT_CENTER, link);
 	}
 	else
 	{
@@ -372,6 +395,9 @@ void CDlgUpdateBox::InitFromRecord()
 		// fields (modules have no Reference)
 		m_list.DeleteAllItems();
 		CSymbolField f;
+		// Which parameters are linked: "$$LINKED", else Name and Partnumber
+		const bool hasLinks = HasModuleField(r, CDrawModuleInfo::LinksAttributeName());
+		const CString links = GetModuleField(r, CDrawModuleInfo::LinksAttributeName());
 		const TCHAR* const standard[] = { _T("Name"), _T("Partnumber"), _T("Type") };
 		for (int s = 0; s < 3; s++)
 		{
@@ -386,7 +412,8 @@ void CDlgUpdateBox::InitFromRecord()
 					f.field_name = standard[s];
 				}
 			}
-			AddSymbolField(f, GetModuleChoices(r, standard[s]));
+			AddSymbolField(f, GetModuleChoices(r, standard[s]),
+				hasLinks ? CDrawModuleInfo::IsInLinkList(links, standard[s]) : CDrawModuleInfo::IsLinkedByDefault(standard[s]));
 		}
 
 		for (size_t i = 0; i < r.fields.size(); i++)
@@ -395,7 +422,8 @@ void CDlgUpdateBox::InitFromRecord()
 			if (field.CompareNoCase(_T("Name")) != 0 && field.CompareNoCase(_T("Partnumber")) != 0 && field.CompareNoCase(_T("Type")) != 0
 				&& !IsObsoleteModuleField(r.fields[i]) && !CDrawModuleInfo::IsChoicesAttribute(field))
 			{
-				AddSymbolField(r.fields[i], GetModuleChoices(r, field));
+				AddSymbolField(r.fields[i], GetModuleChoices(r, field),
+					hasLinks ? CDrawModuleInfo::IsInLinkList(links, field) : CDrawModuleInfo::IsLinkedByDefault(field));
 			}
 		}
 
@@ -459,6 +487,20 @@ void CDlgUpdateBox::UpdateToRecord()
 				r.fields.push_back(f);
 			}
 		}
+
+		// The parameters ticked under Link: "Name;Partnumber;Size" (";" = none)
+		CString links;
+		for (int i = 0; i < m_list.GetItemCount(); i++)
+		{
+			if (IsRowLinked(i))
+			{
+				links += (links.IsEmpty() ? _T("") : _T(";")) + m_list.GetItemText(i, 0);
+			}
+		}
+		f.field_name = CDrawModuleInfo::LinksAttributeName();
+		f.field_default = links.IsEmpty() ? CString(_T(";")) : links;
+		f.field_type = always_hidden;
+		r.fields.push_back(f);
 
 		SetModuleRecordName(r, GetModuleRowValue(ModuleTypeRow), GetModuleRowValue(ModuleNameRow));
 		return;
@@ -564,7 +606,7 @@ static const TCHAR *field_types[] = { //Note:  These values MUST be kept in sync
                 _T("Show Value when present") //SymbolFieldType = 6
         };
 
-void CDlgUpdateBox::AddSymbolField(CSymbolField &f, const CString& choices)
+void CDlgUpdateBox::AddSymbolField(CSymbolField &f, const CString& choices, bool linked)
 {
 	int index = m_list.GetItemCount();
 	LVITEM item;
@@ -597,6 +639,21 @@ void CDlgUpdateBox::AddSymbolField(CSymbolField &f, const CString& choices)
 	if (m_bModule)
 	{
 		m_list.SetItemText(index, ChoicesColumn(), choices);
+		SetRowLinked(index, linked);
+	}
+}
+
+// Module mode: the Link tick box of a row (its text in the Link column)
+bool CDlgUpdateBox::IsRowLinked(int row) const
+{
+	return m_bModule && row >= 0 && row < m_list.GetItemCount() && m_list.GetItemText(row, LinkColumn()) == _T("1");
+}
+
+void CDlgUpdateBox::SetRowLinked(int row, bool linked)
+{
+	if (m_bModule)
+	{
+		m_list.SetItemText(row, LinkColumn(), linked ? _T("1") : _T(""));
 	}
 }
 
@@ -632,6 +689,12 @@ void CDlgUpdateBox::OnDelete()
 
 void CDlgUpdateBox::OnClickUpdateList(NMHDR* pNMHDR, LRESULT* pResult)
 {
+	*pResult = 0;
+	if (m_destroying)
+	{
+		return; // the editor is closing (see DestroyInplace)
+	}
+
 	// Find out where we clicked...
 	const MSG *pMsg = GetCurrentMessage();
 	CPoint clk = CPoint(pMsg->pt.x, pMsg->pt.y);
@@ -685,6 +748,19 @@ void CDlgUpdateBox::OnClickUpdateList(NMHDR* pNMHDR, LRESULT* pResult)
 		}
 	}
 
+	if (column == LinkColumn())
+	{
+		// The Link tick box: a click toggles it (not the click that only
+		// gives the list the focus: NM_CLICK follows that one)
+		SelectRow(index);
+		if (!m_inSetFocus)
+		{
+			SetRowLinked(index, !IsRowLinked(index));
+		}
+		*pResult = 0;
+		return;
+	}
+
 	BeginEdit(index, column);
 
 	*pResult = 0;
@@ -709,6 +785,10 @@ void CDlgUpdateBox::SelectRow(int index)
 // Display Method list) over it
 void CDlgUpdateBox::BeginEdit(int index, int column)
 {
+	if (m_destroying || m_capture)
+	{
+		return; // an editor is open or still closing
+	}
 	SelectRow(index);
 	m_column = column;
 	if (!IsEditableCell(index, column))
@@ -880,11 +960,7 @@ void CDlgUpdateBox::CancelEdit()
 	if (m_capture)
 	{
 		m_capture = FALSE;
-		if (m_pInplace != NULL)
-		{
-			m_pInplace->DestroyWindow();
-			m_pInplace = NULL;
-		}
+		DestroyInplace();
 	}
 }
 
@@ -892,6 +968,7 @@ void CDlgUpdateBox::CancelEdit()
 bool CDlgUpdateBox::IsEditableCell(int index, int column) const
 {
 	return index >= 0 && index < m_list.GetItemCount() && column >= 0 && column < ColumnCount()
+		&& column != LinkColumn() // a tick box: clicked, not edited
 		&& (column > 0 || index >= FixedRows());
 }
 
@@ -964,7 +1041,11 @@ void CDlgUpdateBox::OnKillfocusCombo()
 
 void CDlgUpdateBox::OnSetfocusUpdateList(NMHDR* pNMHDR, LRESULT* pResult)
 {
-	if (m_bModule && !m_capture && GetKeyState(VK_TAB) < 0)
+	if (m_destroying)
+	{
+		// the focus came from the closing editor (see DestroyInplace)
+	}
+	else if (m_bModule && !m_capture && GetKeyState(VK_TAB) < 0)
 	{
 		// Tabbed into the list: edit its first cell (Shift+Tab: its last)
 		const int last = m_list.GetItemCount() * ColumnCount() - 1;
@@ -979,7 +1060,9 @@ void CDlgUpdateBox::OnSetfocusUpdateList(NMHDR* pNMHDR, LRESULT* pResult)
 	}
 	else if (!m_capture)
 	{
+		m_inSetFocus = true;
 		OnClickUpdateList(pNMHDR, pResult);
+		m_inSetFocus = false;
 	}
 
 	*pResult = 0;
@@ -1043,6 +1126,16 @@ void CDlgUpdateBox::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct)
 		item.cchTextMax = sizeof (buffer)/sizeof (TCHAR);
 		m_list.GetItem(&item);
 
+		if (column == LinkColumn())
+		{
+			// The Link tick box, centred in its column
+			const int size = min(r.Height() - 2, 13);
+			CRect box(CPoint((left + right - size) / 2, r.top + (r.Height() - size) / 2), CSize(size, size));
+			dc.DrawFrameControl(box, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (_tcscmp(buffer, _T("1")) == 0 ? DFCS_CHECKED : 0));
+			right = left;
+			continue;
+		}
+
 		dc.DrawText(buffer, &r, DT_LEFT | DT_VCENTER | DT_NOPREFIX);
 
 		right = left;
@@ -1065,9 +1158,8 @@ void CDlgUpdateBox::EndEdit()
 		if (m_pInplace != NULL)
 		{
 			m_pInplace->GetWindowText(v);
-			m_pInplace->DestroyWindow();
-			m_pInplace = NULL;
 		}
+		DestroyInplace();
 		if (m_column == ChoicesColumn())
 		{
 			v = CDrawModuleInfo::NormalizeChoices(v);
@@ -1079,8 +1171,21 @@ void CDlgUpdateBox::EndEdit()
 			// the name in the library)
 			std::vector<CString> values;
 			CDrawModuleInfo::SplitChoices(v, values);
-			m_list.SetItemText(m_index, ChoicesColumn(),
-				CDrawModuleInfo::NormalizeChoices(v + _T(";") + m_list.GetItemText(m_index, ChoicesColumn())));
+			// Linked choices match by position: the existing ones keep
+			// theirs, new values go at the end
+			const CString old = m_list.GetItemText(m_index, ChoicesColumn());
+			std::vector<CString> list;
+			CDrawModuleInfo::SplitChoicesByPosition(old, list);
+			CString merged = old;
+			for (size_t i = 0; i < values.size(); i++)
+			{
+				if (std::find(list.begin(), list.end(), values[i]) == list.end())
+				{
+					list.push_back(values[i]);
+					merged += _T(";") + values[i];
+				}
+			}
+			m_list.SetItemText(m_index, ChoicesColumn(), CDrawModuleInfo::NormalizeChoices(merged));
 			v = values.empty() ? CString() : values[0];
 		}
 		// .. and re-display...
@@ -1098,8 +1203,23 @@ void CDlgUpdateBox::EndEdit()
 			m_List_Names.DeleteString(m_current_record);
 			m_List_Names.InsertString(m_current_record, v);
 		}
+		// .. linked choices (ticked under Link): the 2nd Name sets the 2nd
+		// Partnumber, the 2nd Size, ...
+		const bool linked = m_bModule && m_column == ValueColumn() && IsRowLinked(m_index);
+		if (linked)
+		{
+			for (int row = 0; row < m_list.GetItemCount(); row++)
+			{
+				CString value;
+				if (row != m_index && IsRowLinked(row)
+					&& CDrawModuleInfo::LinkedChoice(m_list.GetItemText(m_index, ChoicesColumn()), v, m_list.GetItemText(row, ChoicesColumn()), value))
+				{
+					m_list.SetItemText(row, ValueColumn(), value);
+				}
+			}
+		}
 		// .. or the module's library name (from Name and Type)
-		if (m_bModule && (m_index == ModuleNameRow || m_index == ModuleTypeRow) && m_column == ValueColumn())
+		if (m_bModule && m_column == ValueColumn() && (m_index == ModuleNameRow || m_index == ModuleTypeRow || linked))
 		{
 			UpdateModuleLibraryName();
 		}

@@ -88,6 +88,81 @@ void CEditToolbar::Create(CWnd *pParent)
 	}
 }
 
+// The kind of object in the window's title: "Component options",
+// "Module options", "Wire options", ...
+CString CEditToolbar::ObjectTitle(CDrawingObject *pObject)
+{
+	switch (pObject->GetType())
+	{
+		case xMethod:
+		case xMethodEx:
+		case xMethodEx2:
+		case xMethodEx3:
+			return _T("Component");
+		case xHierarchicalSymbol:
+			return _T("Hierarchical symbol");
+		case xModuleInfo:
+			return _T("Module");
+		case xWire:
+			return _T("Wire");
+		case xBus:
+			return _T("Bus");
+		case xCable:
+			return _T("Cable");
+		case xJunction:
+			return _T("Junction");
+		case xNoConnect:
+			return _T("No connect");
+		case xBusSlash:
+			return _T("Bus entry");
+		case xLabel:
+		case xLabelEx:
+		case xLabelEx2:
+			return _T("Label");
+		case xBusName:
+		case xBusNameEx:
+			return _T("Bus name");
+		case xPower:
+			return _T("Power");
+		case xPin:
+		case xPinEx:
+			return _T("Pin");
+		case xText:
+		case xTextEx:
+		case xTextEx2:
+			return _T("Text");
+		case xNoteText:
+			return _T("Note");
+		case xLine:
+		case xLineEx:
+		case xLineEx2:
+			return _T("Line");
+		case xPolygon:
+			return _T("Polygon");
+		case xSquare:
+		case xSquareEx:
+		case xSquareEx2:
+		case xSquareEx3:
+			return _T("Rectangle");
+		case xCircle:
+		case xCircleEx:
+		case xCircleEx2:
+		case xCircleEx3:
+			return _T("Ellipse");
+		case xImage:
+		case xMetaFile:
+			return _T("Image");
+		case xRuler:
+			return _T("Ruler");
+		case xOrigin:
+			return _T("Origin");
+		case xRevisionHistory:
+			return _T("Revision history");
+		default:
+			return pObject->GetName();
+	}
+}
+
 void CEditToolbar::setDlg(CEditDlg *pWnd)
 {
 	if (!pWnd->GetSafeHwnd())
@@ -120,14 +195,16 @@ void CEditToolbar::setDlg(CEditDlg *pWnd)
 	// Now make sure the dlg is shown and in the correct position
 	if (pWnd)
 	{
-		if (pWnd->getObject())
+		CString title = pWnd->getObject() ? ObjectTitle(pWnd->getObject()) + _T(" options") : CString(_T("Tool options"));
+		if (pWnd->getObject() && pWnd->IsReadOnly())
 		{
-			pWnd->GetParent()->SetWindowText(pWnd->getObject()->GetName()
-				+ (pWnd->IsReadOnly() ? _T(" Tool Options (read-only)") : _T(" Tool Options")));
+			title += _T(" (read-only)");
 		}
-		else
+		CString old;
+		GetWindowText(old);
+		if (old != title)
 		{
-			pWnd->GetParent()->SetWindowText(_T("Tool"));
+			SetWindowText(title);
 		}
 		pWnd->ShowWindow(SW_SHOWNA);
 		pWnd->SetWindowPos(&wndTop, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOSIZE);

@@ -56,35 +56,45 @@ void CDlgPositionBox::SetPosition(const CString s)
 
 void CDlgPositionBox::SetGridSize(double gridVal, int unitsVal)
 {
-	double ScaledGrid;
-	if (unitsVal == 0) //Units = 0; -> mm
-	{
-		ScaledGrid = gridVal / static_cast<double> (PIXELSPERMM);
-	}
-	else //Units = 1; -> inch
-	{
-		ScaledGrid = (1000.0 * gridVal) / (254.0 * PIXELSPERMM);
-	}
-
+	// gridVal is in tenths of a pixel (GetAccurateGrid)
 	CString s;
-	s.Format(_T("%.4lg"), ScaledGrid);
+	if (unitsVal == 0) //Units = 0; -> mm, e.g. "2.0", "0.25"
+	{
+		s = FormatGridMm(gridVal);
+	}
+	else //Units = 1; -> inch, in thousandths
+	{
+		s.Format(_T("%.4lg"), (1000.0 * gridVal) / (254.0 * PIXELSPERMM));
+	}
 
-	CMFCToolBarEditBoxButton* gridSize = dynamic_cast<CMFCToolBarEditBoxButton*>(GetButton(3));
-	CToolbarLabel* units = dynamic_cast<CToolbarLabel*>(GetButton(4));
-	if (gridSize != nullptr) {
+	const int sizeIndex = CommandToIndex(POSITIONBOX_GRIDSIZE);
+	const int unitsIndex = CommandToIndex(POSITIONBOX_GRIDUNITS);
+	CMFCToolBarEditBoxButton* gridSize = sizeIndex >= 0 ? dynamic_cast<CMFCToolBarEditBoxButton*>(GetButton(sizeIndex)) : nullptr;
+	CToolbarLabel* units = unitsIndex >= 0 ? dynamic_cast<CToolbarLabel*>(GetButton(unitsIndex)) : nullptr;
+	if (gridSize != nullptr && gridSize->GetContentsAll(POSITIONBOX_GRIDSIZE) != s) {
 		gridSize->SetContents(s);
 	}
 	if (units != nullptr) {
-		if (unitsVal == 0)
+		const CString text = unitsVal == 0 ? _T("mm") : _T(".001\"");
+		if (units->m_strText != text)
 		{
-			units->m_strText = ".1mm";
+			units->m_strText = text;
+			InvalidateButton(unitsIndex);
 		}
-		else
-		{
-			units->m_strText = ".001\"";
-		}
-		InvalidateButton(4);
 	}
+}
+
+// A grid size (GetAccurateGrid units) in mm with at least one decimal and
+// no trailing zeros: 100 -> "2.0", 12.5 -> "0.25", 5 -> "0.1"
+CString CDlgPositionBox::FormatGridMm(double gridVal)
+{
+	CString s;
+	s.Format(_T("%.3f"), gridVal / (10.0 * PIXELSPERMM));
+	while (s.Right(1) == _T("0") && s.Find(_T('.')) >= 0 && s.Find(_T('.')) < s.GetLength() - 2)
+	{
+		s.Delete(s.GetLength() - 1);
+	}
+	return s;
 }
 
 // class definition

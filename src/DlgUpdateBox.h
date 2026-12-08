@@ -28,7 +28,13 @@ class CDlgUpdateBox: public CDialog
 	CLibraryStoreNameSet* m_NewSymbol;
 	bool m_bModule;
 
-	void AddSymbolField(CSymbolField &f, const CString& choices = CString());
+	void AddSymbolField(CSymbolField &f, const CString& choices = CString(), bool linked = false);
+	// Module mode: the Link tick boxes (linked choice lists, see CDrawModuleInfo)
+	bool IsRowLinked(int row) const;
+	void SetRowLinked(int row, bool linked);
+	bool m_inSetFocus; // OnClickUpdateList called for NM_SETFOCUS
+	bool m_destroying; // the in-place control is being destroyed
+	void DestroyInplace();
 
 	CEdit m_edit_control;
 	CComboBox m_list_control;
@@ -68,10 +74,14 @@ class CDlgUpdateBox: public CDialog
 	};
 	CString GetModuleRowValue(int row) const;
 	// A module's list has no Display Method column: Parameter, Value,
-	// Choices (the values the placed module's drop-down offers)
+	// Choices (the values the placed module's drop-down offers), Link
 	int ColumnCount() const
 	{
-		return 3;
+		return m_bModule ? 4 : 3;
+	}
+	int LinkColumn() const
+	{
+		return m_bModule ? 3 : -1;
 	}
 	int ChoicesColumn() const
 	{

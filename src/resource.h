@@ -530,6 +530,8 @@
 #define IDS_NOCLEANUP                   40001
 #define POSITIONBOX_GRIDSIZE            40002
 #define POSITIONBOX_GRIDUNITS           40003
+#define IDM_GRID_SMALLER                32936
+#define IDM_GRID_LARGER                 32937
 #define IDC_TOKENS_LIST                 40004
 #define IDC_TOKEN_ADD                   40005
 #define IDC_TOKEN_EDIT                  40006
@@ -687,7 +689,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        202
-#define _APS_NEXT_COMMAND_VALUE         32936
+#define _APS_NEXT_COMMAND_VALUE         32938
 #define _APS_NEXT_CONTROL_VALUE         40453
 #define _APS_NEXT_SYMED_VALUE           114
 #endif

@@ -2358,6 +2358,90 @@ Files: `src/LibrarySQLite.cpp`.
 
 ---
 
+## 65. Linked choice lists (Link tick boxes)
+
+The Store Module dialog has a **Link** column with a tick box per
+parameter. The choice lists of the ticked parameters are linked by
+position: picking the 2nd choice of one sets the 2nd choice of all the
+others. Name and Partnumber are ticked by default; tick others as needed
+(e.g. the screen size of a TFT monitor module). It works in the Store
+Module dialog (the Value cells) and in a placed module's Tool Options
+panel.
+
+- Example: Name `TFT 7in; TFT 10in`, Partnumber `2001; 2002`, Size
+  `7"; 10"`, all three ticked. Picking `TFT 10in` sets `2002` and `10"`;
+  picking Size `7"` sets `TFT 7in` and `2001`.
+- Choice lists now keep their positions: duplicates and empty entries in
+  the middle stay (`A; ; C` = the 2nd has no value, so picking it leaves
+  that field alone). The drop-downs still show each value once.
+- A typed value that is not in the list, or a position with no entry,
+  leaves the other fields unchanged.
+- Several values typed into a Value cell (`a; b`) are added to the end of
+  its choices (before: at the front), so existing positions do not move.
+
+Storage: the module library keeps the ticked parameters in a hidden
+attribute `$$LINKED` = `Name;Partnumber;Size` (`;` = none ticked);
+modules without it use the default (Name, Partnumber). A placed module
+writes `linked="..."` on `<MODULEINFO>` only when it differs from the
+default. Older builds ignore both.
+
+Fix in the same dialog: closing a cell's editor (Tab, Enter, a click)
+could move the focus to the list, which opened the next editor while the
+old one was still being destroyed - a Debug assertion in wincore.cpp
+(`AfxHookWindowCreate`). The editor is now closed first
+(`CDlgUpdateBox::DestroyInplace`).
+
+Files: `src/DrawModuleInfo.h/.cpp`, `src/EditDlgModuleEdit.cpp`,
+`src/DlgUpdateBox.h/.cpp`, `src/ConCadView.cpp` (Create Module, placing).
+
+---
+
+## 66. Grid size in mm, with - / + buttons
+
+The grid size on the position toolbar was shown in tenths of a mm
+(`20` `.1mm` for the normal 2 mm grid). It now reads `2.0` `mm`.
+Options -> Grid shows and takes the user-set spacing in mm too (`0.5`;
+a comma is accepted). Inch mode is unchanged (thousandths of an inch).
+
+The toolbar's "toggle grid size" button is replaced by a **-** button
+left of the size and a **+** button right of it. They step through 0.05,
+0.1, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5 and 5 mm; a user-set size
+in between steps to the next one. The button at the end of the
+range is greyed out. Ctrl+G (View -> Next Grid Size) still cycles as
+before.
+
+MFC keeps each toolbar's button list in the registry, so the saved lists
+are cleared once more on the first start (`Settings\ToolbarButtons` = 2);
+toolbar positions are kept.
+
+Files: `src/DlgPositionBox.h/.cpp`, `src/ConCadView.h/.cpp`
+(`IDM_GRID_SMALLER` / `IDM_GRID_LARGER`), `src/OptionsSheets.cpp`,
+`src/ConCad.rc` (`IDR_POSITION` toolbar), `src/res/gridset.bmp`,
+`src/resource.h`, `src/ConCad.cpp`.
+
+---
+
+## 67. Version in the title bar; Tool Options title and visibility
+
+- The main window's title shows the version with the build number:
+  `ConCAD 0.1.749 - [design.con]` (`CONCAD_VERSION_STR`; the build
+  number is the git commit count, so an uncommitted build shows the last
+  commit's number).
+- The Tool Options window is titled after the selected object's kind:
+  Component options, Module options, Wire options, Cable options, Label
+  options, Text options, Rectangle options, Image options, ... (`Tool
+  options` with nothing selected; ` (read-only)` added for a
+  write-protected design). Before it used the object's internal name -
+  for a component the symbol's name.
+- The Tool Options window is hidden while a library window (Library ->
+  Edit) or another non-drawing window is active, and shown again when a
+  drawing (or no window) is active.
+
+Files: `src/MainFrm.h/.cpp` (`UpdateToolWindow`, title), `src/ConCad.cpp`
+(`OnIdle`), `src/EditToolbar.h/.cpp` (`ObjectTitle`).
+
+---
+
 ## File-format compatibility
 
 All changes are **additive** to the XML `.dsn` format. Files saved by
@@ -2963,3 +3047,24 @@ XML-saved files.
     and the entry still opens and places correctly. Libraries dialog ->
     Cleanup on an older library: it shrinks and all its entries still
     open.
+82. **Link tick boxes** - Ctrl+M (Create Module): the list has a Link
+    column, Name and Partnumber ticked. Name choices `A; B; C`,
+    Partnumber `1; 2; 3`, add parameter Size with choices `S; M; L` and
+    tick it. Pick Name `B`: Partnumber `2`, Size `M`. Pick Size `L`:
+    Name `C`, Partnumber `3`. Untick Size, pick Name `A`: Size stays.
+    Store, edit the module again: the ticks are kept. Place it: Tool
+    Options links the same way. Save/reopen the design: still linked.
+    An older module (stored before) opens with Name + Partnumber ticked.
+83. **Grid - / +** - start ConCAD: the position toolbar reads
+    `- 2.0 + mm`. Click - : 1.5, 1.0, 0.5, 0.25, 0.1, 0.05 (then - is
+    greyed); + goes up in 0.5 mm steps to 5.0 (then + is greyed). The
+    dots on the sheet follow (hidden when too dense at the zoom).
+    Options -> Grid -> user set 1.2 mm: toolbar shows 1.2, + goes to
+    1.5, - to 1.0. Switch to inches: thousandths as before.
+    Ctrl+G still cycles.
+84. **Title / Tool Options** - the title bar reads `ConCAD 0.1.<build>`.
+    Click a component, a module, a wire, a label, a rectangle: the Tool
+    Options title reads Component / Module / Wire / Label / Rectangle
+    options; click empty space: Tool options. Library -> Edit a library:
+    the Tool Options window disappears; switch back to the design: it
+    returns.

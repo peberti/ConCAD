@@ -28,6 +28,7 @@
 #include "AutoSave.h"
 #include "UserColor.h"
 #include "ExportBom.h"
+#include "DlgPositionBox.h"
 #include <afxdlgs.h>
 
 IMPLEMENT_DYNCREATE( COptionsGrid, CPropertyPage )
@@ -108,24 +109,20 @@ void COptionsGrid::OnInches()
 
 void COptionsGrid::OnChange()
 {
-	// The current grid in .1mm's
-	double ScaledGrid;
-
+	// The current grid in mm (e.g. "2.0") or in thousandths of an inch
+	CString s;
 	if (GetCheckedRadioButton(GRIDBOX_MM, GRIDBOX_INCHES) == GRIDBOX_MM)
 	{
-		ScaledGrid = Grid / static_cast<double> (PIXELSPERMM);
-		SetDlgItemText(GRIDBOX_UNITS, _T(".1mm"));
+		s = CDlgPositionBox::FormatGridMm(Grid);
+		SetDlgItemText(GRIDBOX_UNITS, _T("mm"));
 		Units = 0;
 	}
 	else
 	{
 		SetDlgItemText(GRIDBOX_UNITS, _T(".001\""));
-		ScaledGrid = (1000.0 * Grid) / (254.0 * PIXELSPERMM);
+		s.Format(_T("%lg"), (1000.0 * Grid) / (254.0 * PIXELSPERMM));
 		Units = 1;
 	}
-
-	CString s;
-	s.Format(_T("%lg"), ScaledGrid);
 	SetDlgItemText(GRIDBOX_SPACING, s);
 }
 
@@ -151,8 +148,9 @@ BOOL COptionsGrid::OnApply()
 		{
 			CString s;
 			GetDlgItemText(GRIDBOX_SPACING, s);
+			s.Replace(_T(','), _T('.')); // "0,5" mm
 			Grid = _tstof(s);
-			if (Units == 0) Grid = (Grid * static_cast<double> (PIXELSPERMM));
+			if (Units == 0) Grid = (Grid * 10.0 * static_cast<double> (PIXELSPERMM)); // mm
 			else Grid = (Grid * 254.0 * PIXELSPERMM) / 1000.0;
 			break;
 		}

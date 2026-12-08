@@ -437,7 +437,7 @@ static void ResetOldToolbarLayout(CWinApp* pApp)
 //   1: Export BoM moved next to Export PDF
 static void ResetOldToolbarButtons(CWinApp* pApp)
 {
-	const int TOOLBAR_BUTTONS = 1;
+	const int TOOLBAR_BUTTONS = 2; // 2: grid - / + buttons on the position toolbar
 	if (pApp->GetProfileInt(_T("Settings"), _T("ToolbarButtons"), 0) >= TOOLBAR_BUTTONS)
 	{
 		return;
@@ -1329,6 +1329,11 @@ BOOL CConCadApp::OnIdle(LONG nCount)
 	if (nCount == 0)
 	{
 		CLibraryCollection::DoIdle();
+		CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, m_pMainWnd);
+		if (pFrame != NULL)
+		{
+			pFrame->UpdateToolWindow();
+		}
 	}
 
 	return FALSE;

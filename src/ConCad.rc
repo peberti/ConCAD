@@ -2060,8 +2060,9 @@ IDR_POSITION TOOLBAR 16, 15
 BEGIN
     BUTTON      POSITIONBOX_POS
     BUTTON      IDM_SNAPTOGRID
-    BUTTON      IDM_TOGGLE_GRIDSIZE
+    BUTTON      IDM_GRID_SMALLER
     BUTTON      POSITIONBOX_GRIDSIZE
+    BUTTON      IDM_GRID_LARGER
     BUTTON      POSITIONBOX_GRIDUNITS
 END
 
@@ -2361,6 +2362,8 @@ END
 STRINGTABLE
 BEGIN
     IDM_TOGGLE_GRIDSIZE     "Toggle grid size\nNormal / Fine / Custom"
+    IDM_GRID_SMALLER        "Make the grid finer (down to 0.05 mm)\nSmaller grid"
+    IDM_GRID_LARGER         "Make the grid coarser (up to 5 mm)\nLarger grid"
     IDM_EDITSELECTALL       "Select all objects\nSelect All"
 END
 

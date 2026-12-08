@@ -76,6 +76,9 @@ protected:
 public:
 	void setPositionText(const CString sPos);
 	void setGridSize(double grid, int units);
+	// Tool Options: shown only while a drawing (or nothing) is active, not
+	// in a library window or a text view (called at idle)
+	void UpdateToolWindow();
 	CLibraryStoreSymbol* GetSelectSymbol();
 	void ResetAllSymbols();
 //	virtual LRESULT OnDDEExecute(WPARAM wParam, LPARAM lParam);

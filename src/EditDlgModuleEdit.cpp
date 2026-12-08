@@ -338,6 +338,14 @@ void CEditDlgModuleEdit::EndEdit()
 	{
 		target = v;
 		m_list.SetItemText(FieldToRow(m_index), m_column, v);
+		if (m_column == 1 && pInfo->ApplyLinkedChoice(m_index))
+		{
+			// Linked choices (e.g. Name, Partnumber): the 2nd Name picks the 2nd Partnumber
+			for (int i = 0; i < (int)pInfo->m_fields.size(); i++)
+			{
+				m_list.SetItemText(FieldToRow(i), 1, pInfo->m_fields[i].value);
+			}
+		}
 		Changed();
 	}
 }

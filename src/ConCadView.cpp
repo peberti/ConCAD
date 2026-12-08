@@ -85,6 +85,10 @@ BEGIN_MESSAGE_MAP(CConCadView, CFolderView)
 	ON_COMMAND(IDM_TOGGLE_GRIDSIZE, OnToggleGridSize)
 	//ON_UPDATE_COMMAND_UI(IDM_TOGGLE_GRIDSIZE, OnUpdateGridSize)
 	ON_UPDATE_COMMAND_UI(POSITIONBOX_GRIDSIZE, OnUpdateGridSize)
+	ON_COMMAND(IDM_GRID_SMALLER, OnGridSmaller)
+	ON_COMMAND(IDM_GRID_LARGER, OnGridLarger)
+	ON_UPDATE_COMMAND_UI(IDM_GRID_SMALLER, OnUpdateGridSmaller)
+	ON_UPDATE_COMMAND_UI(IDM_GRID_LARGER, OnUpdateGridLarger)
 	ON_UPDATE_COMMAND_UI(IDM_REPEATNAMEDOWN, OnUpdateRepeatnamedown)
 	ON_UPDATE_COMMAND_UI(IDM_REPEATNAMEUP, OnUpdateRepeatnameup)
 	ON_UPDATE_COMMAND_UI(IDM_REPEATPINDOWN, OnUpdateRepeatpindown)
@@ -1389,6 +1393,76 @@ void CConCadView::OnToggleGridSize()
 	RedrawWindow();
 }
 
+////// The grid - / + buttons (position toolbar) //////
+
+// The grid sizes (mm) the - / + buttons step through.  The next one finer
+// / coarser than the current grid, which may be a user set size in
+// between; 0 at the end.  Returned in GetAccurateGrid units.
+double CConCadView::NextGridStep(bool larger)
+{
+	static const double stepsMm[] = { 0.05, 0.1, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5 };
+	const int count = sizeof(stepsMm) / sizeof(stepsMm[0]);
+	const double unit = 10.0 * PIXELSPERMM; // GetAccurateGrid units per mm
+	double steps[count];
+	for (int i = 0; i < count; i++)
+	{
+		steps[i] = stepsMm[i] * unit;
+	}
+	const double grid = GetCurrentDocument()->m_snap.GetAccurateGrid();
+	const double eps = 1e-6;
+	if (larger)
+	{
+		for (int i = 0; i < count; i++)
+		{
+			if (steps[i] > grid + eps)
+			{
+				return steps[i];
+			}
+		}
+	}
+	else
+	{
+		for (int i = count - 1; i >= 0; i--)
+		{
+			if (steps[i] < grid - eps)
+			{
+				return steps[i];
+			}
+		}
+	}
+	return 0;
+}
+
+void CConCadView::OnGridSmaller()
+{
+	const double grid = NextGridStep(false);
+	if (grid > 0)
+	{
+		GetCurrentDocument()->m_snap.SetAccurateGrid(grid);
+		RedrawWindow();
+	}
+}
+
+void CConCadView::OnGridLarger()
+{
+	const double grid = NextGridStep(true);
+	if (grid > 0)
+	{
+		GetCurrentDocument()->m_snap.SetAccurateGrid(grid);
+		RedrawWindow();
+	}
+}
+
+void CConCadView::OnUpdateGridSmaller(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(NextGridStep(false) > 0);
+}
+
+void CConCadView::OnUpdateGridLarger(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(NextGridStep(true) > 0);
+}
+
 void CConCadView::OnUpdateGridSize(CCmdUI* pCmdUI)
 {
 	double grid = GetCurrentDocument()->m_snap.GetAccurateGrid();
@@ -2138,6 +2212,8 @@ static bool IsAllowedWhenWriteProtected(UINT nID)
 		case ID_RULER_HORIZ:
 		case IDM_SNAPTOGRID:
 		case IDM_TOGGLE_GRIDSIZE:
+		case IDM_GRID_SMALLER:
+		case IDM_GRID_LARGER:
 		case POSITIONBOX_GRIDSIZE:
 		case IDM_VIEW_OPTIONS:
 		case ID_OPTIONS_COLOURS:
@@ -2296,6 +2372,12 @@ void CConCadView::OnSpecialCreateModule()
 				r.fields.push_back(f);
 			}
 		}
+		// ... and which of them are linked
+		CSymbolField links;
+		links.field_name = CDrawModuleInfo::LinksAttributeName();
+		links.field_default = pInfo->GetLinkList();
+		links.field_type = always_hidden;
+		r.fields.push_back(links);
 	}
 
 	CDlgUpdateBox dlg(AfxGetMainWnd());
@@ -2358,6 +2440,15 @@ void CConCadView::PlaceModule(CLibraryStoreSymbol* theModule)
 			if (CDrawModuleInfo::IsChoicesAttribute(theModule->fields[i].field_name, &field))
 			{
 				pInfo->SetChoices(field, theModule->fields[i].field_default);
+			}
+		}
+		// ... and which choice lists are linked (by default Name and Partnumber)
+		pInfo->SetDefaultLinks();
+		for (size_t i = 0; i < theModule->fields.size(); i++)
+		{
+			if (theModule->fields[i].field_name.CompareNoCase(CDrawModuleInfo::LinksAttributeName()) == 0)
+			{
+				pInfo->SetLinks(theModule->fields[i].field_default);
 			}
 		}
 		for (size_t i = 0; i < pInfo->m_fields.size(); i++)

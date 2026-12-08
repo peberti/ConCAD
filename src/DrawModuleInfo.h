@@ -21,6 +21,8 @@ public:
 		CString name;
 		CString value;
 		CString choices; // the values offered in a drop-down, "a; b; c" (may be empty)
+		bool linked; // its choices are linked by position with the other linked fields
+		Field() : linked(false) {}
 	};
 
 	std::vector<Field> m_fields; // [0] Name, then Partnumber, Type and the module's own fields
@@ -39,8 +41,33 @@ public:
 	// offers; any other value can still be typed.  In the module library
 	// it is a hidden attribute "$$CHOICES:<parameter>" next to the
 	// parameter (older builds hide "$$" attributes).
+	// The drop-down's entries: trimmed, no empty or duplicate entries
 	static void SplitChoices(const CString& choices, std::vector<CString>& list);
-	static CString NormalizeChoices(const CString& choices); // trimmed, no empty or duplicate entries
+	// The entries by position (linked fields match them by position):
+	// trimmed, empty and duplicate entries stay, trailing empty ones go
+	static void SplitChoicesByPosition(const CString& choices, std::vector<CString>& list);
+	// "a; b; c" with every entry kept at its position
+	static CString NormalizeChoices(const CString& choices);
+
+	// Linked fields (ticked under Link when the module is stored; by
+	// default Name and Partnumber): picking the 2nd choice of one sets the
+	// 2nd choice of all the others.  In the module library the list is a
+	// hidden attribute "$$LINKED" = "Name;Partnumber;Size" (";" = none);
+	// without it the defaults apply.
+	static const TCHAR* LinksAttributeName();
+	static bool IsLinkedByDefault(const CString& name);
+	static bool IsInLinkList(const CString& list, const CString& name);
+	CString GetLinkList() const;
+	void SetLinks(const CString& list);
+	void SetDefaultLinks();
+	bool HasDefaultLinks() const;
+	// The entry of toChoices at the position of value in fromChoices;
+	// false if value is not one of them or toChoices has no (non-empty)
+	// entry there
+	static bool LinkedChoice(const CString& fromChoices, const CString& value, const CString& toChoices, CString& result);
+	// After field i's value changed: set the other linked fields' values;
+	// true if any changed
+	bool ApplyLinkedChoice(int i);
 	static CString ChoicesAttributeName(const CString& field);
 	// True for a "$$CHOICES:" attribute; field = the parameter it belongs to
 	static bool IsChoicesAttribute(const CString& name, CString* field = NULL);

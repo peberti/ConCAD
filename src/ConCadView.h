@@ -234,6 +234,11 @@ protected:
 	afx_msg void OnUpdateSnaptogrid(CCmdUI* pCmdUI);
 	afx_msg void OnToggleGridSize();
 	afx_msg void OnUpdateGridSize(CCmdUI* pCmdUI);
+	afx_msg void OnGridSmaller();
+	afx_msg void OnGridLarger();
+	afx_msg void OnUpdateGridSmaller(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateGridLarger(CCmdUI* pCmdUI);
+	double NextGridStep(bool larger);
 	afx_msg void OnUpdateRepeatnamedown(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateRepeatnameup(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateRepeatpindown(CCmdUI* pCmdUI);

@@ -86,6 +86,7 @@ public:
 	CEditDlgModuleEdit			m_ModuleEdit;			//Used to edit the parameters of a placed module
 	CEditDlgImageEdit			m_ImageEdit;			//Used to edit the size of an image
 	void changeSelected(CDrawingObject *previous, CDrawingObject *pObject);
+	static CString ObjectTitle(CDrawingObject *pObject);
 
 	// Generated message map functions
 protected:

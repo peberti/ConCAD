@@ -19,6 +19,7 @@
 #include "AutoSave.h"
 #include "ShortcutsDlg.h"
 #include "ConsatTheme.h"
+#include "ConCadView.h"
 
 #include <dde.h>
 
@@ -77,6 +78,10 @@ CMainFrame::~CMainFrame()
 int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 {
 	if (CMDIFrameWndEx::OnCreate(lpCreateStruct) == -1) return -1;
+
+	// The title bar shows the version with the build number:
+	// "ConCAD 0.1.749 - [design.con]"
+	m_strTitle = CString(_T("ConCAD ")) + CConCadApp::GetVersion();
 
 	// Consat design-system chrome, or the classic VS2005 look (View -> Consat Theme)
 	CConsatTheme::ApplyVisualManager();
@@ -410,6 +415,21 @@ void CMainFrame::setPositionText(const CString sPos)
 void CMainFrame::setGridSize(double grid, int units)
 {
 	m_wndPositionBox.SetGridSize(grid, units);
+}
+
+void CMainFrame::UpdateToolWindow()
+{
+	if (runAsConsoleApp || g_EditToolBar.GetSafeHwnd() == NULL)
+	{
+		return;
+	}
+	CMDIChildWnd* pChild = MDIGetActive();
+	CView* pView = pChild != NULL ? pChild->GetActiveView() : NULL;
+	const bool show = pChild == NULL || (pView != NULL && pView->IsKindOf(RUNTIME_CLASS(CConCadView)));
+	if (show != (g_EditToolBar.IsWindowVisible() != FALSE))
+	{
+		g_EditToolBar.ShowWindow(show ? SW_SHOWNA : SW_HIDE);
+	}
 }
 //-------------------------------------------------------------------------
 CLibraryStoreSymbol* CMainFrame::GetSelectSymbol()

@@ -13,6 +13,7 @@ CDrawModuleInfo::CDrawModuleInfo(CConCadDoc *pDesign) :
 	m_excludeFromBom = false;
 	Field name;
 	name.name = _T("Name");
+	name.linked = true;
 	m_fields.push_back(name);
 }
 
@@ -22,6 +23,10 @@ void CDrawModuleInfo::SaveXML(CXMLWriter &xml)
 	if (m_excludeFromBom)
 	{
 		xml.addAttribute(_T("bom"), _T("exclude")); // only when set: older builds ignore it
+	}
+	if (!HasDefaultLinks())
+	{
+		xml.addAttribute(_T("linked"), GetLinkList()); // only when not Name + Partnumber
 	}
 	for (size_t i = 0; i < m_fields.size(); i++)
 	{
@@ -42,6 +47,8 @@ void CDrawModuleInfo::LoadXML(CXMLReader &xml)
 	m_fields.clear();
 	CString bom;
 	m_excludeFromBom = xml.getAttribute(_T("bom"), bom) && bom.CompareNoCase(_T("exclude")) == 0;
+	CString links;
+	const bool hasLinks = xml.getAttribute(_T("linked"), links) != 0;
 	xml.intoTag();
 	CString tag;
 	while (xml.nextTag(tag))
@@ -72,6 +79,14 @@ void CDrawModuleInfo::LoadXML(CXMLReader &xml)
 		m_fields.erase(m_fields.begin() + 1);
 	}
 	EnsureStandardFields();
+	if (hasLinks)
+	{
+		SetLinks(links);
+	}
+	else
+	{
+		SetDefaultLinks();
+	}
 }
 
 bool CDrawModuleInfo::IsStandardField(const CString& name)
@@ -99,6 +114,7 @@ void CDrawModuleInfo::EnsureStandardFields()
 		{
 			Field f;
 			f.name = standard[s];
+			f.linked = IsLinkedByDefault(f.name);
 			pos = min(pos, m_fields.size());
 			m_fields.insert(m_fields.begin() + pos, f);
 			++pos;
@@ -130,10 +146,28 @@ void CDrawModuleInfo::SplitChoices(const CString& choices, std::vector<CString>&
 	}
 }
 
+void CDrawModuleInfo::SplitChoicesByPosition(const CString& choices, std::vector<CString>& list)
+{
+	list.clear();
+	int pos = 0;
+	while (pos >= 0 && pos <= choices.GetLength())
+	{
+		const int end = choices.Find(_T(';'), pos);
+		CString c = end < 0 ? choices.Mid(pos) : choices.Mid(pos, end - pos);
+		c.Trim();
+		list.push_back(c);
+		pos = end < 0 ? -1 : end + 1;
+	}
+	while (!list.empty() && list.back().IsEmpty())
+	{
+		list.pop_back();
+	}
+}
+
 CString CDrawModuleInfo::NormalizeChoices(const CString& choices)
 {
 	std::vector<CString> list;
-	SplitChoices(choices, list);
+	SplitChoicesByPosition(choices, list);
 	CString result;
 	for (size_t i = 0; i < list.size(); i++)
 	{
@@ -144,6 +178,124 @@ CString CDrawModuleInfo::NormalizeChoices(const CString& choices)
 		result += list[i];
 	}
 	return result;
+}
+
+const TCHAR* CDrawModuleInfo::LinksAttributeName()
+{
+	return _T("$$LINKED");
+}
+
+bool CDrawModuleInfo::IsLinkedByDefault(const CString& name)
+{
+	return name.CompareNoCase(_T("Name")) == 0 || name.CompareNoCase(_T("Partnumber")) == 0;
+}
+
+bool CDrawModuleInfo::IsInLinkList(const CString& list, const CString& name)
+{
+	int pos = 0;
+	while (pos >= 0 && pos <= list.GetLength())
+	{
+		const int end = list.Find(_T(';'), pos);
+		CString c = end < 0 ? list.Mid(pos) : list.Mid(pos, end - pos);
+		c.Trim();
+		if (!c.IsEmpty() && c.CompareNoCase(name) == 0)
+		{
+			return true;
+		}
+		pos = end < 0 ? -1 : end + 1;
+	}
+	return false;
+}
+
+CString CDrawModuleInfo::GetLinkList() const
+{
+	CString list;
+	for (size_t i = 0; i < m_fields.size(); i++)
+	{
+		if (m_fields[i].linked)
+		{
+			if (!list.IsEmpty())
+			{
+				list += _T(";");
+			}
+			list += m_fields[i].name;
+		}
+	}
+	return list.IsEmpty() ? CString(_T(";")) : list; // ";" = none (empty attributes may be dropped)
+}
+
+void CDrawModuleInfo::SetLinks(const CString& list)
+{
+	for (size_t i = 0; i < m_fields.size(); i++)
+	{
+		m_fields[i].linked = IsInLinkList(list, m_fields[i].name);
+	}
+}
+
+void CDrawModuleInfo::SetDefaultLinks()
+{
+	for (size_t i = 0; i < m_fields.size(); i++)
+	{
+		m_fields[i].linked = IsLinkedByDefault(m_fields[i].name);
+	}
+}
+
+bool CDrawModuleInfo::HasDefaultLinks() const
+{
+	for (size_t i = 0; i < m_fields.size(); i++)
+	{
+		if (m_fields[i].linked != IsLinkedByDefault(m_fields[i].name))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool CDrawModuleInfo::LinkedChoice(const CString& fromChoices, const CString& value, const CString& toChoices, CString& result)
+{
+	std::vector<CString> from, to;
+	SplitChoicesByPosition(fromChoices, from);
+	SplitChoicesByPosition(toChoices, to);
+	CString v = value;
+	v.Trim();
+	if (v.IsEmpty())
+	{
+		return false;
+	}
+	for (size_t i = 0; i < from.size(); i++)
+	{
+		if (from[i] == v)
+		{
+			if (i < to.size() && !to[i].IsEmpty())
+			{
+				result = to[i];
+				return true;
+			}
+			return false;
+		}
+	}
+	return false;
+}
+
+bool CDrawModuleInfo::ApplyLinkedChoice(int i)
+{
+	if (i < 0 || i >= (int)m_fields.size() || !m_fields[i].linked)
+	{
+		return false;
+	}
+	bool changed = false;
+	for (int j = 0; j < (int)m_fields.size(); j++)
+	{
+		CString v;
+		if (j != i && m_fields[j].linked && LinkedChoice(m_fields[i].choices, m_fields[i].value, m_fields[j].choices, v)
+			&& m_fields[j].value != v)
+		{
+			m_fields[j].value = v;
+			changed = true;
+		}
+	}
+	return changed;
 }
 
 CString CDrawModuleInfo::ChoicesAttributeName(const CString& field)
