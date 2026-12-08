@@ -188,6 +188,8 @@ BEGIN_MESSAGE_MAP(CConCadView, CFolderView)
 	
 	ON_WM_KEYDOWN()
 	ON_WM_CHAR()
+	ON_COMMAND_RANGE(IDM_ALIGN_LEFT, IDM_DISTRIBUTE_V, OnAlign)
+	ON_UPDATE_COMMAND_UI_RANGE(IDM_ALIGN_LEFT, IDM_DISTRIBUTE_V, OnUpdateAlign)
 
 	ON_WM_CLOSE()
 	ON_WM_VSCROLL()
@@ -888,6 +890,22 @@ void CConCadView::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
 	CFolderView::OnChar(nChar, nRepCnt, nFlags);
 }
 
+// Edit -> Align / the Align toolbar
+void CConCadView::OnAlign(UINT nID)
+{
+	const CConCadDoc::AlignMode modes[] = { CConCadDoc::AlignLeft, CConCadDoc::AlignHCenter, CConCadDoc::AlignRight,
+		CConCadDoc::AlignTop, CConCadDoc::AlignVCenter, CConCadDoc::AlignBottom, CConCadDoc::DistributeH, CConCadDoc::DistributeV };
+	GetCurrentDocument()->AlignSelection(modes[nID - IDM_ALIGN_LEFT]);
+}
+
+void CConCadView::OnUpdateAlign(CCmdUI* pCmdUI)
+{
+	const bool distribute = pCmdUI->m_nID == IDM_DISTRIBUTE_H || pCmdUI->m_nID == IDM_DISTRIBUTE_V;
+	CConCadDoc* pDoc = GetCurrentDocument();
+	pCmdUI->Enable(!IsWriteProtected() && pDoc->GetEdit() != NULL && pDoc->GetEdit()->GetType() == xEditItem
+		&& pDoc->CountAlignItems() >= (distribute ? 3 : 2));
+}
+
 void CConCadView::OnSysKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
 	// Change cursor to 'block select' cursor
@@ -1432,7 +1450,7 @@ void CConCadView::OnToggleGridSize()
 // between; 0 at the end.  Returned in GetAccurateGrid units.
 double CConCadView::NextGridStep(bool larger)
 {
-	static const double stepsMm[] = { 0.05, 0.1, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5 };
+	static const double stepsMm[] = { 0.01, 0.05, 0.1, 0.5, 2, 3, 4, 5, 6, 7, 8 };
 	const int count = sizeof(stepsMm) / sizeof(stepsMm[0]);
 	const double unit = 10.0 * PIXELSPERMM; // GetAccurateGrid units per mm
 	double steps[count];
@@ -1588,7 +1606,7 @@ void CConCadView::OnEditCutCmd()
 
 void CConCadView::OnEditPasteCmd()
 {
-	if (CWnd* pField = CEditDlg::GetSelectedTextField())
+	if (CWnd* pField = CEditDlg::GetPasteTextField())
 	{
 		if (::IsClipboardFormatAvailable(CF_UNICODETEXT))
 		{
@@ -1621,7 +1639,7 @@ void CConCadView::OnUpdateEditCutCmd(CCmdUI* pCmdUI)
 
 void CConCadView::OnUpdateEditPasteCmd(CCmdUI* pCmdUI)
 {
-	if (CEditDlg::GetSelectedTextField() != NULL)
+	if (CEditDlg::GetPasteTextField() != NULL)
 	{
 		pCmdUI->Enable(::IsClipboardFormatAvailable(CF_UNICODETEXT));
 		return;

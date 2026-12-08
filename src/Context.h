@@ -350,6 +350,7 @@ class CContext
 
 public:
 	void PaintTracker(CDRect &r);
+	void PaintSelectionFrame(const CDRect &r); // the tracker's dotted frame, without handles
 	void PaintConnectPoint(CDPoint p);
 
 	CContext(CWnd *, Transform); // Construction from window
@@ -375,7 +376,7 @@ public:
 	void SetPixelOffset(CPoint &p);
 
 	// Select objects to paint with
-	BOOL SelectPen(int Style, int Width, LONG Colour, paint_options options = draw_normal);
+	BOOL SelectPen(int Style, double Width, LONG Colour, paint_options options = draw_normal);
 	BOOL SelectPen(LineStyle *pStyle, paint_options options);
 	BOOL SelectBrush(COLORREF Colour, int index = 0);
 	BOOL SelectBrush(FillStyle *pStyle)

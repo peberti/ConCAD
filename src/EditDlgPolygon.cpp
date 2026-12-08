@@ -134,7 +134,7 @@ void CEditDlgPolygon::Open(CConCadDoc *pDesign, CDrawingObject *pObject)
 	m_Line.SetCheck(m_do_stroke ? 1 : 0);
 
 	CString s;
-	s.Format(_T("%d"), m_lStyle.Thickness);
+	s = LineStyle::FormatThickness(m_lStyle.Thickness);
 	m_Line_Thickness.SetWindowText(s);
 
 	// Size fields for rectangles and ellipses (not for polygons)
@@ -290,34 +290,11 @@ void CEditDlgPolygon::OnChangeThickness()
 {
 	if (m_pDesign)
 	{
-		CString s, s2, s_saved;
+		// Steps of 0.1 ("1.5" or "1,5").  The text is left as typed so a
+		// half-typed "1." or "0" is not overwritten; not a number -> 1.
+		CString s;
 		m_Line_Thickness.GetWindowText(s);
-		s_saved = s;
-
-		if (!s) 
-		{	//Check for a NULL string
-			s = _T("1");
-			m_lStyle.Thickness = 1;
-			s_saved = _T("");	//force them to be different
-		}
-
-		if (s.IsEmpty()) 
-		{	//Check for an empty string
-			m_lStyle.Thickness = 1;
-			s = _T("1");
-		}
-
-		m_lStyle.Thickness = _tstoi(s);
-		if (m_lStyle.Thickness < 1)
-		{	//Check for zero or a negative number
-			m_lStyle.Thickness = 1;
-		}
-
-		s2.Format(_T("%d"), m_lStyle.Thickness);
-		if (s2 != s_saved)
-		{
-			m_Line_Thickness.SetWindowText(s2);
-		}
+		LineStyle::ParseThickness(s, m_lStyle.Thickness);
 
 		UpdateOptions();
 	}

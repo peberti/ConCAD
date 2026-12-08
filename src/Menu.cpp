@@ -343,6 +343,25 @@ void CConCadView::OnEditCopy()
 
 	stream.SaveToClipboard(ClipboardFormat);
 
+	// ... and the texts as plain text, so a copied text can be pasted into
+	// a text field (Tool Options, another program); Paste in the drawing
+	// still pastes the objects
+	CString text;
+	if (GetCurrentDocument()->GetSelectedText(text))
+	{
+		const size_t bytes = (text.GetLength() + 1) * sizeof(TCHAR);
+		HGLOBAL h = ::GlobalAlloc(GMEM_MOVEABLE, bytes);
+		if (h != NULL)
+		{
+			memcpy(::GlobalLock(h), (LPCTSTR)text, bytes);
+			::GlobalUnlock(h);
+			if (::SetClipboardData(CF_UNICODETEXT, h) == NULL)
+			{
+				::GlobalFree(h);
+			}
+		}
+	}
+
 	CloseClipboard();
 }
 

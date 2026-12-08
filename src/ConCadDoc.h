@@ -274,6 +274,18 @@ public:
 	// next object above (below) it that it overlaps; false if there is none
 	bool ZOrderStep(bool forward);
 
+	// Align / distribute the selection (Edit -> Align, Align toolbar).
+	// The items are the selected components, texts, shapes, ... and placed
+	// modules (a group is one item); wires, buses, cables, junctions and
+	// the like are not items - those attached to a moved item follow it,
+	// as when it is dragged.
+	enum AlignMode
+	{
+		AlignLeft, AlignHCenter, AlignRight, AlignTop, AlignVCenter, AlignBottom, DistributeH, DistributeV
+	};
+	int CountAlignItems();
+	void AlignSelection(AlignMode mode);
+
 	// Is this object still in the drawing (to compenstate for different things
 	// that can delete objects in drawings, whilst others have pointers to them)
 	BOOL IsInDrawing(CDrawingObject *obj);

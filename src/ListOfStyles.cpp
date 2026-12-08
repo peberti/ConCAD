@@ -30,7 +30,7 @@ ListOfStyles::ListOfStyles(LineStyle s)
 	Init(s.Style, s.Thickness, s.Colour);
 }
 //-------------------------------------------------------------------------
-ListOfStyles::ListOfStyles(Int32 nStyle, Int32 nThickness, COLORREF crLine)
+ListOfStyles::ListOfStyles(Int32 nStyle, double nThickness, COLORREF crLine)
 {
 	Init(nStyle, nThickness, crLine);
 }
@@ -45,7 +45,7 @@ void ListOfStyles::Init()
 	Init(PS_SOLID, 1, cBLACK);
 }
 //-------------------------------------------------------------------------
-void ListOfStyles::Init(Int32 nStyle, Int32 nThickness, COLORREF crLine)
+void ListOfStyles::Init(Int32 nStyle, double nThickness, COLORREF crLine)
 {
 	m_oStyle.Style = nStyle;
 	m_oStyle.Thickness = nThickness;
@@ -72,7 +72,15 @@ void ListOfStyles::ReadNative(CStream& oStream)
 {
 	Init();
 
-	oStream.Read(&m_oStyle, sizeof(LineStyle));
+	// The legacy binary layout: three 32-bit values
+	struct
+	{
+		Int32 Style;
+		Int32 Thickness;
+		COLORREF Colour;
+	} legacy;
+	oStream.Read(&legacy, sizeof(legacy));
+	Init(legacy.Style, legacy.Thickness, legacy.Colour);
 }
 //-------------------------------------------------------------------------
 void ListOfStyles::Read(CXMLReader& xml, hSTYLE& nID)
@@ -96,7 +104,19 @@ void ListOfStyles::Read(CXMLReader& xml, hSTYLE& nID)
 		}
 		else if (name == _T("THICKNESS"))
 		{
-			xml.getChildData(m_oStyle.Thickness);
+			int whole = 1;
+			xml.getChildData(whole);
+			m_oStyle.Thickness = whole;
+		}
+		else if (name == _T("THICKNESS_EXACT"))
+		{
+			// ConCAD: a thickness with decimals (written after THICKNESS)
+			double exact = 0;
+			xml.getChildData(exact);
+			if (exact > 0)
+			{
+				m_oStyle.Thickness = exact;
+			}
 		}
 	}
 
@@ -107,7 +127,48 @@ void ListOfStyles::Write(CXMLWriter& xml) const
 {
 	xml.addTag(_T("STYLE"), m_oStyle.Style);
 	xml.addTag(_T("COLOR"), m_oStyle.Colour);
-	xml.addTag(_T("THICKNESS"), m_oStyle.Thickness);
+	// THICKNESS stays a whole number for older readers; a thickness with
+	// decimals is added as THICKNESS_EXACT only when it is needed.
+	int whole = static_cast<int>(floor(m_oStyle.Thickness + 0.5));
+	if (whole < 1)
+	{
+		whole = 1;
+	}
+	xml.addTag(_T("THICKNESS"), whole);
+	if (fabs(m_oStyle.Thickness - whole) > 0.001)
+	{
+		xml.addTag(_T("THICKNESS_EXACT"), LineStyle::FormatThickness(m_oStyle.Thickness));
+	}
+}
+//-------------------------------------------------------------------------
+bool LineStyle::ParseThickness(CString s, double& t)
+{
+	s.Trim();
+	s.Replace(_T(','), _T('.'));
+	TCHAR* end = nullptr;
+	const double v = _tcstod(s, &end);
+	if (s.IsEmpty() || end == nullptr || *end != 0 || !(v > 0))
+	{
+		t = 1;
+		return false;
+	}
+	t = floor(v * 10.0 + 0.5) / 10.0;
+	if (t < 0.1)
+	{
+		t = 0.1;
+	}
+	return true;
+}
+//-------------------------------------------------------------------------
+CString LineStyle::FormatThickness(double t)
+{
+	CString s;
+	s.Format(_T("%.1f"), t);
+	if (s.Right(2) == _T(".0"))
+	{
+		s = s.Left(s.GetLength() - 2);
+	}
+	return s;
 }
 //-------------------------------------------------------------------------
 void ListOfStyles::LoadItem(CConCadDoc*, CStream& oStream, hRESOURCE nID)
@@ -146,7 +207,7 @@ BOOL ListOfStyles::Compare(CDocResource* o)
 #define  pStyle (((ListOfStyles *)o)->m_oStyle)
 
 	return 	(pStyle.Style     == m_oStyle.Style &&
-		 	pStyle.Thickness == m_oStyle.Thickness &&
+		 	fabs(pStyle.Thickness - m_oStyle.Thickness) < 0.001 &&
 		 	pStyle.Colour    == m_oStyle.Colour );
 }
 //-------------------------------------------------------------------------

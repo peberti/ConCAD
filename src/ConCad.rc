@@ -138,6 +138,19 @@ BEGIN
         MENUITEM "Rotate Left\tCtrl+L",         IDM_EDITROTATELEFT
         MENUITEM "Rotate Right\tCtrl+R",        IDM_EDITROTATERIGHT
         MENUITEM "Flip\tCtrl+F",                IDM_EDITFLIP
+        POPUP "&Align"
+        BEGIN
+            MENUITEM "Align &Left",                 IDM_ALIGN_LEFT
+            MENUITEM "Align &Center",               IDM_ALIGN_HCENTER
+            MENUITEM "Align &Right",                IDM_ALIGN_RIGHT
+            MENUITEM SEPARATOR
+            MENUITEM "Align &Top",                  IDM_ALIGN_TOP
+            MENUITEM "Align &Middle",               IDM_ALIGN_VCENTER
+            MENUITEM "Align &Bottom",               IDM_ALIGN_BOTTOM
+            MENUITEM SEPARATOR
+            MENUITEM "Distribute &Horizontally",    IDM_DISTRIBUTE_H
+            MENUITEM "Distribute &Vertically",      IDM_DISTRIBUTE_V
+        END
         MENUITEM SEPARATOR
         MENUITEM "&Find...",                    ID_FIND_FIND
         MENUITEM "R&eplace Text...\tCtrl+H",    IDM_EDIT_REPLACETEXT
@@ -161,6 +174,7 @@ BEGIN
         BEGIN
             MENUITEM "File",                        ID_VIEW_FILETOOLBAR
             MENUITEM SEPARATOR
+            MENUITEM "Align",                       ID_VIEW_ALIGNTOOLBAR
             MENUITEM "Annotation",                  ID_VIEW_ANNOTATIONTOOLBAR
             MENUITEM "Block",                       ID_VIEW_GROUPTOOLBAR
             MENUITEM "Drawing",                     ID_VIEW_EDITTOOLBAR
@@ -1372,6 +1386,7 @@ IDR_DRAWING             BITMAP                  "res\\toolbar1.bmp"
 IDR_ANNOTATE            BITMAP                  "res\\toolbar2.bmp"
 
 IDR_DRAWGROUP           BITMAP                  "res\\drawgrou.bmp"
+IDR_ALIGN               BITMAP                  "res\\align.bmp"
 
 IDR_POSITION            BITMAP                  "res\\gridset.bmp"
 
@@ -2069,6 +2084,19 @@ BEGIN
     BUTTON      IDM_EDITROTATE
 END
 
+IDR_ALIGN TOOLBAR 16, 15
+BEGIN
+    BUTTON      IDM_ALIGN_LEFT
+    BUTTON      IDM_ALIGN_HCENTER
+    BUTTON      IDM_ALIGN_RIGHT
+    BUTTON      IDM_ALIGN_TOP
+    BUTTON      IDM_ALIGN_VCENTER
+    BUTTON      IDM_ALIGN_BOTTOM
+    SEPARATOR
+    BUTTON      IDM_DISTRIBUTE_H
+    BUTTON      IDM_DISTRIBUTE_V
+END
+
 IDR_POSITION TOOLBAR 16, 15
 BEGIN
     BUTTON      POSITIONBOX_POS
@@ -2381,11 +2409,20 @@ END
 STRINGTABLE
 BEGIN
     IDM_TOGGLE_GRIDSIZE     "Toggle grid size\nNormal / Fine / Custom"
-    IDM_GRID_SMALLER        "Make the grid finer (down to 0.05 mm)\nSmaller grid"
-    IDM_GRID_LARGER         "Make the grid coarser (up to 5 mm)\nLarger grid"
+    IDM_GRID_SMALLER        "Make the grid finer (down to 0.01 mm)\nSmaller grid"
+    IDM_GRID_LARGER         "Make the grid coarser (up to 8 mm)\nLarger grid"
+    IDM_ALIGN_LEFT          "Align the selected objects' left edges\nAlign left"
+    IDM_ALIGN_HCENTER       "Align the selected objects' centres horizontally\nAlign centre"
+    IDM_ALIGN_RIGHT         "Align the selected objects' right edges\nAlign right"
+    IDM_ALIGN_TOP           "Align the selected objects' top edges\nAlign top"
+    IDM_ALIGN_VCENTER       "Align the selected objects' centres vertically\nAlign middle"
+    IDM_ALIGN_BOTTOM        "Align the selected objects' bottom edges\nAlign bottom"
+    IDM_DISTRIBUTE_H        "Equal horizontal gaps between the selected objects (3 or more)\nDistribute horizontally"
+    IDM_DISTRIBUTE_V        "Equal vertical gaps between the selected objects (3 or more)\nDistribute vertically"
+    ID_VIEW_ALIGNTOOLBAR    "Show or hide the Align toolbar\nAlign toolbar"
     IDM_GRID2_TOGGLE        "Show or hide the second grid (crosses, only drawn - no snapping)\nSecond grid"
-    IDM_GRID2_SMALLER       "Make the second grid finer (down to 0.5 mm)\nSmaller second grid"
-    IDM_GRID2_LARGER        "Make the second grid coarser (up to 100 mm)\nLarger second grid"
+    IDM_GRID2_SMALLER       "Make the second grid finer (down to 0.01 mm)\nSmaller second grid"
+    IDM_GRID2_LARGER        "Make the second grid coarser (up to 8 mm)\nLarger second grid"
     POSITIONBOX_GRID2SIZE   "Second grid spacing\nSecond grid"
     IDM_EDITSELECTALL       "Select all objects\nSelect All"
 END

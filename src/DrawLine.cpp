@@ -562,7 +562,7 @@ ObjType CDrawLine::GetType()
 void CDrawLine::Display(BOOL erase)
 {
 	LineStyle *theStyle = m_pDesign->GetOptions()->GetStyle(m_style);
-	int width = max(2,theStyle->Thickness) * 2;
+	int width = static_cast<int>(max(2.0, theStyle->Thickness) * 2);
 
 	CDPoint r = m_point_a;
 	if (!m_segment)

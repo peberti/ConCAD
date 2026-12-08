@@ -25,9 +25,15 @@ class LineStyle
 public:
 	Int32 Style;
 public:
-	Int32 Thickness;
+	// In drawing units (0.2 mm), in steps of 0.1.  1 = hairline on screen.
+	double Thickness;
 public:
 	COLORREF Colour;
+
+	// Thickness as typed in Tool Options: "1", "1.5" (accepts ',' too).
+	// Rounded to 0.1, at least 0.1; false (and 1) if not a number.
+	static bool ParseThickness(CString s, double& t);
+	static CString FormatThickness(double t);
 };
 //=========================================================================
 // Storage of line style settings
@@ -49,13 +55,13 @@ public:
 public:
 	ListOfStyles(LineStyle s);
 public:
-	ListOfStyles(Int32 nStyle, Int32 nThickness, COLORREF crLine);
+	ListOfStyles(Int32 nStyle, double nThickness, COLORREF crLine);
 public:
 	virtual ~ListOfStyles();
 private:
 	void Init();
 private:
-	void Init(Int32 nStyle, Int32 nThickness, COLORREF crLine);
+	void Init(Int32 nStyle, double nThickness, COLORREF crLine);
 
 	//=====================================================================
 	//== accessor/mutator                                                ==

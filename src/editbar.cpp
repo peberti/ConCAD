@@ -30,6 +30,7 @@ void CEditDlg::Show(CConCadDoc *pDesign, CDrawingObject *pObject)
 {
 	m_pDesign = pDesign;
 	m_pObject = pObject;
+	m_fieldTouched = false; // a new object: Paste pastes objects until the user works in a field
 
 	ApplyReadOnly();
 	g_EditToolBar.setDlg(this);

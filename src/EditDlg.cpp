@@ -35,6 +35,7 @@ CEditDlg::CEditDlg()
 	m_pDesign = NULL;
 	m_pObject = NULL;
 	opens = 0;
+	m_fieldTouched = false;
 
 	//{{AFX_DATA_INIT(CEditDlg)
 	//}}AFX_DATA_INIT
@@ -127,6 +128,49 @@ bool CEditDlg::IsWholeNameFieldSelected()
 // whole text of a text / label / pin / power name field selected does not
 // count: that is the state right after the object was clicked, where Copy /
 // Cut / Paste act on the objects.
+// The focused text field of a Tool Options dialog (also an edit box inside
+// a combo box or list) and its dialog, or NULL
+CWnd* CEditDlg::GetFocusedTextField(CEditDlg*& pDlg)
+{
+	pDlg = NULL;
+	CWnd *pFocus = CWnd::GetFocus();
+	if (pFocus == NULL)
+	{
+		return NULL;
+	}
+	TCHAR cls[32] = { 0 };
+	::GetClassName(pFocus->m_hWnd, cls, _countof(cls));
+	CString sClass(cls);
+	sClass.MakeLower();
+	if (sClass.Find(_T("edit")) < 0)
+	{
+		return NULL;
+	}
+	for (HWND h = ::GetParent(pFocus->m_hWnd); h != NULL && pDlg == NULL; h = ::GetParent(h))
+	{
+		pDlg = dynamic_cast<CEditDlg*>(CWnd::FromHandlePermanent(h));
+	}
+	return pDlg != NULL ? pFocus : NULL;
+}
+
+CWnd* CEditDlg::GetPasteTextField()
+{
+	CEditDlg *pDlg = NULL;
+	CWnd *pFocus = GetFocusedTextField(pDlg);
+	if (pFocus == NULL)
+	{
+		return NULL;
+	}
+	extern CConCadView *g_currentview;
+	CConCadDoc *pDoc = g_currentview != NULL ? g_currentview->GetCurrentDocument() : NULL;
+	const bool placing = pDoc != NULL && pDoc->GetEdit() != NULL && pDoc->GetEdit()->GetType() != xEditItem;
+	if (placing || pDlg->m_fieldTouched || pDlg->IsCellEditor(pFocus->m_hWnd) || !pDlg->IsWholeNameFieldSelected())
+	{
+		return pFocus;
+	}
+	return NULL;
+}
+
 CWnd* CEditDlg::GetSelectedTextField()
 {
 	CWnd *pFocus = CWnd::GetFocus();
@@ -336,11 +380,22 @@ BOOL CEditDlg::PreTranslateMessage(MSG* pMsg)
 		return TRUE;
 	}
 
+	// Clicking or typing in a text field: from now on Paste puts text in it
+	if ((pMsg->message == WM_LBUTTONDOWN || pMsg->message == WM_CHAR) && pMsg->hwnd != NULL && ::IsChild(m_hWnd, pMsg->hwnd))
+	{
+		TCHAR cls[32] = { 0 };
+		::GetClassName(pMsg->hwnd, cls, _countof(cls));
+		if (_tcsicmp(cls, _T("Edit")) == 0)
+		{
+			m_fieldTouched = true;
+		}
+	}
+
 	if ((pMsg->message == WM_KEYDOWN || pMsg->message == WM_SYSKEYDOWN) && g_currentview)
 	{
 		UINT id = FindShortcutCommand(pMsg);
-		CWnd *pTextField = (id == IDM_EDITCOPY || id == IDM_EDITCUT || id == IDM_EDITPASTE)
-			? GetSelectedTextField() : NULL;
+		CWnd *pTextField = (id == IDM_EDITCOPY || id == IDM_EDITCUT) ? GetSelectedTextField()
+			: id == IDM_EDITPASTE ? GetPasteTextField() : NULL;
 		if (pTextField != NULL)
 		{
 			// Text selected in a field: copy / cut / paste act on that text

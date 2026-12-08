@@ -160,6 +160,19 @@ public:
 
 	// The Tool Options text field holding text the user has selected, or NULL
 	static CWnd* GetSelectedTextField();
+	// The Tool Options text field Paste puts text into, or NULL (then
+	// Paste pastes objects into the drawing): the focus is in a text field
+	// the user is working in - clicked or typed in since the object was
+	// selected, only a caret / part of the text selected, or a new text
+	// being placed.  Right after an object was clicked (its name field has
+	// all of its text selected) Paste still pastes objects.
+	static CWnd* GetPasteTextField();
+
+private:
+	bool m_fieldTouched; // the user clicked / typed in a text field since Show
+	static CWnd* GetFocusedTextField(CEditDlg*& pDlg);
+
+public:
 
 	// The object is on a write-protected version (File > Create Version):
 	// its texts can be selected and copied but nothing can be changed

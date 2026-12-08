@@ -226,6 +226,28 @@ void CConCadView::OnDraw(CDC* pDC)
 		{
 			GetCurrentDocument()->GetSingleSelectedItem()->PaintHandles(dc);
 		}
+		else if (!pDC->IsPrinting())
+		{
+			// Several selected: the texts get the same dotted frame (no
+			// handles), so they still show as selected
+			for (selectIterator it = GetCurrentDocument()->GetSelectBegin(); it != GetCurrentDocument()->GetSelectEnd(); ++it)
+			{
+				CDrawingObject *sel = *it;
+				switch (sel->GetType())
+				{
+					case xText:
+					case xTextEx:
+					case xTextEx2:
+					case xLabelEx2:
+					case xBusNameEx:
+					case xNoteText:
+						dc.PaintSelectionFrame(CDRect(sel->m_point_a.x, sel->m_point_a.y, sel->m_point_b.x, sel->m_point_b.y));
+						break;
+					default:
+						break;
+				}
+			}
+		}
 
 		// if necessary turn back on the current object to be edited
 		if (GetCurrentDocument()->GetEdit() != NULL) {

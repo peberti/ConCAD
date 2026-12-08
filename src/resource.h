@@ -535,6 +535,16 @@
 #define IDM_GRID2_TOGGLE                32938
 #define IDM_GRID2_SMALLER               32939
 #define IDM_GRID2_LARGER                32940
+#define IDM_ALIGN_LEFT                  32941
+#define IDM_ALIGN_HCENTER               32942
+#define IDM_ALIGN_RIGHT                 32943
+#define IDM_ALIGN_TOP                   32944
+#define IDM_ALIGN_VCENTER               32945
+#define IDM_ALIGN_BOTTOM                32946
+#define IDM_DISTRIBUTE_H                32947
+#define IDM_DISTRIBUTE_V                32948
+#define ID_VIEW_ALIGNTOOLBAR            32949
+#define IDR_ALIGN                       1590
 #define POSITIONBOX_GRID2SIZE           40459
 #define POSITIONBOX_GRID2UNITS          40460
 #define IDC_TOKENS_LIST                 40004
@@ -700,7 +710,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        202
-#define _APS_NEXT_COMMAND_VALUE         32941
+#define _APS_NEXT_COMMAND_VALUE         32950
 #define _APS_NEXT_CONTROL_VALUE         40461
 #define _APS_NEXT_SYMED_VALUE           114
 #endif

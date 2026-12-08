@@ -2404,9 +2404,9 @@ Options -> Grid shows and takes the user-set spacing in mm too (`0.5`;
 a comma is accepted). Inch mode is unchanged (thousandths of an inch).
 
 The toolbar's "toggle grid size" button is replaced by a **-** button
-left of the size and a **+** button right of it. They step through 0.05,
-0.1, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5 and 5 mm; a user-set size
-in between steps to the next one. The button at the end of the
+left of the size and a **+** button right of it. They step through 0.01,
+0.05, 0.1, 0.5, 2, 3, 4, 5, 6, 7 and 8 mm (the same steps as the second
+grid's, §71); a user-set size in between steps to the next one. The button at the end of the
 range is greyed out. Ctrl+G (View -> Next Grid Size) still cycles as
 before.
 
@@ -2519,9 +2519,9 @@ Files: `src/ConCadView.cpp` (`OnKeyDown`), `src/Item.cpp` + `src/Object.h`
     would be closer than 10 pixels at the zoom.
 - The position toolbar has the second grid too, after the snap grid's
   size: a **second grid** button (four small crosses; pressed while it is
-  shown), **-**, its spacing in mm, **+**, `mm`. - / + step through 0.5,
-  1, 2, 2.5, 5, 10, 20, 25, 50 and 100 mm (a user-set spacing steps to
-  the next one) and also switch the second grid on. The toolbar and the
+  shown), **-**, its spacing in mm, **+**, `mm`. - / + step through 0.01,
+  0.05, 0.1, 0.5, 2, 3, 4, 5, 6, 7 and 8 mm, as the snap grid (a
+  user-set spacing steps to the next one) and also switch the second grid on. The toolbar and the
   Grid settings page change the same settings. The saved toolbar button
   lists are cleared once more on the first start
   (`Settings\ToolbarButtons` = 3).
@@ -2534,6 +2534,94 @@ Files: `src/ConCadDoc.h/.cpp` (`ZOrderStep`), `src/ConCadView.h/.cpp`
 `src/ConCad.rc` (`IDD_GRID`, `IDR_POSITION` toolbar), `src/resource.h`,
 `src/MainFrm.h/.cpp` (second grid commands), `src/DlgPositionBox.h/.cpp`,
 `src/res/gridset.bmp`, `src/ConCad.cpp`, project files.
+
+---
+
+## 72. Align and distribute
+
+Edit -> Align and a new **Align** toolbar (View -> Toolbars -> Align):
+Align Left, Centre, Right, Top, Middle, Bottom, and Distribute
+Horizontally / Vertically - the button pictures show a green reference
+line and the objects as bars.
+
+- The items are the selected components, texts, notes, shapes, images,
+  labels, ... and placed modules - a module (any group) is one item with
+  the box around all its objects. Wires, buses, cables, junctions,
+  no-connects, bus entries and rulers are not items themselves: wires
+  attached to a moved item follow it as when it is dragged (with auto
+  drag off they stay, as for the mouse).
+- Align: the edges / centres line up with the box around all items (left
+  edge with the leftmost, centre with the centre of that box, ...).
+  Needs 2 or more items.
+- Distribute: the outermost two items stay; the others are moved so the
+  gaps between neighbours are equal. Needs 3 or more items.
+- With snap to grid on, each move is rounded to whole grid steps so pins
+  stay on the grid (centres of objects of different sizes may then be up
+  to half a grid step apart).
+- One undo step; the objects stay selected.
+
+Files: `src/ConCadDoc.h/.cpp` (`AlignSelection`, `CountAlignItems`),
+`src/ConCadView.h/.cpp` (`OnAlign`), `src/MainFrm.h/.cpp` (Align
+toolbar), `src/ConCad.rc` (Edit -> Align, View -> Toolbars -> Align,
+`IDR_ALIGN`), `src/res/align.bmp` (new), `src/resource.h`.
+
+---
+
+## 73. Selected texts keep their dotted frame when several are selected
+
+One selected text shows a dotted frame with resize handles. With more
+than one object selected no handles are drawn (as before), and the
+texts lost their frame. Now each selected text, label, bus name and note
+gets the dotted frame (without handles) when several objects are
+selected.
+
+Files: `src/Paint.cpp`, `src/Context.h/.cpp` (`PaintSelectionFrame`).
+
+---
+
+## 74. Paste into the Tool Options text field
+
+Ctrl+V with the focus in a Tool Options text field (e.g. Text options)
+pasted copied objects into the drawing instead of the copied text.
+
+- Copy (Ctrl+C) of objects also puts the text of the copied texts,
+  labels, bus names and notes on the clipboard as plain text (as Copy
+  Text does). Paste in the drawing still pastes the objects; paste in a
+  text field - or another program - gets the text.
+- Paste puts text into the field whenever the user is working in it:
+  clicked or typed in it since the object was selected, only a caret or
+  part of the text selected, or while placing a new text (the text tool).
+  Only right after an object was clicked - its name field still has all
+  of its text selected, untouched - does Ctrl+V paste objects into the
+  drawing, as before.
+
+Files: `src/EditDlg.cpp`, `src/Diag.h`, `src/editbar.cpp`
+(`CEditDlg::GetPasteTextField`), `src/ConCadView.cpp`, `src/Menu.cpp`
+(`OnEditCopy`).
+
+---
+
+## 75. Line thickness in steps of 0.1
+
+The thickness of lines, polygons, rectangles / ellipses and note frames
+(Tool Options) takes decimals: `1.5` or `1,5`, rounded to 0.1, at least
+0.1. The unit is unchanged (1 = 0.2 mm when printed).
+
+- On screen thickness 1 (and below) is still a one-pixel hairline;
+  other thicknesses scale with the zoom, so 1.5 is drawn between 1 and
+  2. Printed, every thickness scales (0.5 is half of 1).
+- The text field is no longer rewritten while typing (so `1.` or `0`
+  can be finished); text that is not a number counts as 1.
+- File format: `<THICKNESS>` stays a whole number (rounded) so older
+  builds read the style; a thickness with decimals adds
+  `<THICKNESS_EXACT>1.5</THICKNESS_EXACT>` after it, only then. Legacy
+  binary styles are read field by field as before.
+
+Files: `src/ListOfStyles.h/.cpp` (`LineStyle::Thickness` is a double,
+`ParseThickness` / `FormatThickness`), `src/Context.h/.cpp`
+(`SelectPen`), `src/EditDlgLine.cpp`, `src/EditDlgPolygon.cpp`,
+`src/EditDlgNoteText.cpp`, `src/DrawLine.cpp`, `src/DrawSquare.cpp`,
+`src/Polygon.cpp`, `src/DrawNoteText.cpp`.
 
 ---
 
@@ -3151,11 +3239,11 @@ XML-saved files.
     Options links the same way. Save/reopen the design: still linked.
     An older module (stored before) opens with Name + Partnumber ticked.
 83. **Grid - / +** - start ConCAD: the position toolbar reads
-    `- 2.0 + mm`. Click - : 1.5, 1.0, 0.5, 0.25, 0.1, 0.05 (then - is
-    greyed); + goes up in 0.5 mm steps to 5.0 (then + is greyed). The
+    `- 2.0 + mm`. Click - : 0.5, 0.1, 0.05, 0.01 (then - is greyed);
+    + goes 2.0, 3.0, 4.0 ... 8.0 (then + is greyed). The
     dots on the sheet follow (hidden when too dense at the zoom).
     Options -> Grid -> user set 1.2 mm: toolbar shows 1.2, + goes to
-    1.5, - to 1.0. Switch to inches: thousandths as before.
+    2.0, - to 0.5. Switch to inches: thousandths as before.
     Ctrl+G still cycles.
 84. **Title / Tool Options** - the title bar reads `ConCAD 0.1.<build>`.
     Click a component, a module, a wire, a label, a rectangle: the Tool
@@ -3189,5 +3277,28 @@ XML-saved files.
     second grid, spacing 10 mm, colour blue: blue crosses every 10 mm,
     snapping still on the normal grid. Restart: settings kept. Toolbar:
     after `- 2.0 + mm` comes `[#] - 10.0 + mm`; [#] hides / shows the
-    crosses, - / + step 5.0, 2.5, ... / 20.0, 25.0, ...; the Grid page
+    crosses, - / + step through the same sizes as the snap grid; the Grid page
     shows the same values afterwards.
+89. **Align / distribute** - the Align toolbar is shown next to the
+    Position toolbar (else View -> Toolbars -> Align). Place three
+    components at different heights with wires to them, select the three
+    (Ctrl+click): Align Top lines their tops up, the wires follow; Ctrl+Z
+    puts them back. Align Centre, Right, Middle, Bottom likewise. Spread
+    them unevenly, Distribute Horizontally: equal gaps, the outer two
+    stay. Select a module and a component: they align as two items. The
+    buttons are grey with fewer than 2 (distribute: 3) items selected.
+90. **Text frames** - click a text: dotted frame with handles. Ctrl+click
+    a second text (or drag a box around three texts): each has a dotted
+    frame, no handles. Click empty space: the frames go.
+91. **Paste into the text field** - click a text, Ctrl+C. Choose the
+    Text tool, Ctrl+V: the copied text is pasted into the Text field (not
+    the object into the drawing). Click another text, click into its
+    Text field, Ctrl+A, Ctrl+V: the text is replaced. Click a text and
+    press Ctrl+V at once: the copied object is pasted into the drawing.
+    Paste in Notepad after Ctrl+C on a text: its text.
+92. **Line thickness 0.1 steps** - Line tool, Thickness `2.5`: draw a
+    line next to ones with 2 and 3; zoom in: it lies between them. Type
+    `1,5` (comma): accepted. Save, reopen: still 2.5 / 1.5 (Tool Options
+    shows `2.5`). The file has `<THICKNESS>3</THICKNESS>` +
+    `<THICKNESS_EXACT>2.5</THICKNESS_EXACT>`; a style of 2 has no
+    THICKNESS_EXACT. Rectangle, polygon and note frames likewise.

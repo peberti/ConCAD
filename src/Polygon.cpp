@@ -1354,7 +1354,7 @@ double CDrawPolygon::DistanceFromPoint(CDPoint p)
 	}
 
 	LineStyle *theStyle = m_pDesign->GetOptions()->GetStyle(Style);
-	double width = min(0, theStyle->Thickness);// + (10 / (m_pDesign->GetTransform().GetZoomFactor()));
+	double width = min(0.0, theStyle->Thickness);// + (10 / (m_pDesign->GetTransform().GetZoomFactor()));
 	return closest_distance - width;
 
 	// On the polygon?
@@ -1385,7 +1385,7 @@ BOOL CDrawPolygon::IsInside(double left, double right, double top, double bottom
 		}
 
 		LineStyle *theStyle = m_pDesign->GetOptions()->GetStyle(Style);
-		double width = min(0, theStyle->Thickness) + (10 / (m_pDesign->GetTransform().GetZoomFactor()));
+		double width = min(0.0, theStyle->Thickness) + (10 / (m_pDesign->GetTransform().GetZoomFactor()));
 		if (DistanceFromPoint(CDPoint(left, top)) < width)
 		{
 			return TRUE;

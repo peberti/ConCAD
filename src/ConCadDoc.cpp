@@ -1275,6 +1275,261 @@ bool CConCadDoc::ZOrderStep(bool forward)
 	return true;
 }
 
+// One thing to align: a selected object, or all of a selected group
+struct CAlignItem
+{
+	int group;
+	std::vector<CDrawingObject*> objects;
+	CDRect box;
+	bool hasBox;
+	CDPoint shift;
+};
+
+// Wires and the like are not aligned themselves; they follow the items
+static bool IsAlignObject(CDrawingObject* obj)
+{
+	switch (obj->GetType())
+	{
+		case xWire:
+		case xBus:
+		case xCable:
+		case xJunction:
+		case xNoConnect:
+		case xBusSlash:
+		case xModuleInfo:
+		case xRuler:
+			return false;
+		default:
+			return true;
+	}
+}
+
+static void GetAlignItems(CConCadDoc* pDoc, std::vector<CAlignItem>& items)
+{
+	items.clear();
+	for (drawingIterator it = pDoc->GetDrawingBegin(); it != pDoc->GetDrawingEnd(); ++it)
+	{
+		CDrawingObject* obj = *it;
+		if (!pDoc->IsSelected(obj))
+		{
+			continue;
+		}
+		CAlignItem* pItem = NULL;
+		if (obj->m_group != 0)
+		{
+			for (size_t i = 0; i < items.size() && pItem == NULL; i++)
+			{
+				if (items[i].group == obj->m_group)
+				{
+					pItem = &items[i];
+				}
+			}
+		}
+		else if (!IsAlignObject(obj))
+		{
+			continue;
+		}
+		if (pItem == NULL)
+		{
+			CAlignItem item;
+			item.group = obj->m_group;
+			item.hasBox = false;
+			items.push_back(item);
+			pItem = &items.back();
+		}
+		pItem->objects.push_back(obj);
+		// A module's box is all of its objects (as its frame)
+		if (obj->GetType() != xModuleInfo && (obj->m_group != 0 || IsAlignObject(obj)))
+		{
+			CDRect box(obj->m_point_a.x, obj->m_point_a.y, obj->m_point_b.x, obj->m_point_b.y);
+			box.NormalizeRect();
+			if (!pItem->hasBox)
+			{
+				pItem->box = box;
+				pItem->hasBox = true;
+			}
+			else
+			{
+				pItem->box.left = min(pItem->box.left, box.left);
+				pItem->box.top = min(pItem->box.top, box.top);
+				pItem->box.right = max(pItem->box.right, box.right);
+				pItem->box.bottom = max(pItem->box.bottom, box.bottom);
+			}
+		}
+	}
+	for (size_t i = items.size(); i-- > 0;)
+	{
+		if (!items[i].hasBox)
+		{
+			items.erase(items.begin() + i);
+		}
+	}
+}
+
+int CConCadDoc::CountAlignItems()
+{
+	if (!IsSelected())
+	{
+		return 0;
+	}
+	std::vector<CAlignItem> items;
+	GetAlignItems(this, items);
+	return (int)items.size();
+}
+
+static bool LessCenterX(const CAlignItem* a, const CAlignItem* b)
+{
+	return a->box.left + a->box.right < b->box.left + b->box.right;
+}
+
+static bool LessCenterY(const CAlignItem* a, const CAlignItem* b)
+{
+	return a->box.top + a->box.bottom < b->box.top + b->box.bottom;
+}
+
+void CConCadDoc::AlignSelection(AlignMode mode)
+{
+	std::vector<CAlignItem> items;
+	GetAlignItems(this, items);
+	const bool distribute = mode == DistributeH || mode == DistributeV;
+	if (items.size() < (distribute ? 3u : 2u))
+	{
+		return;
+	}
+
+	// The box around all items
+	CDRect all = items[0].box;
+	for (size_t i = 1; i < items.size(); i++)
+	{
+		all.left = min(all.left, items[i].box.left);
+		all.top = min(all.top, items[i].box.top);
+		all.right = max(all.right, items[i].box.right);
+		all.bottom = max(all.bottom, items[i].box.bottom);
+	}
+
+	for (size_t i = 0; i < items.size(); i++)
+	{
+		const CDRect& b = items[i].box;
+		CDPoint& r = items[i].shift;
+		r = CDPoint(0, 0);
+		switch (mode)
+		{
+			case AlignLeft:
+				r.x = all.left - b.left;
+				break;
+			case AlignRight:
+				r.x = all.right - b.right;
+				break;
+			case AlignHCenter:
+				r.x = (all.left + all.right) / 2 - (b.left + b.right) / 2;
+				break;
+			case AlignTop:
+				r.y = all.top - b.top;
+				break;
+			case AlignBottom:
+				r.y = all.bottom - b.bottom;
+				break;
+			case AlignVCenter:
+				r.y = (all.top + all.bottom) / 2 - (b.top + b.bottom) / 2;
+				break;
+			default:
+				break;
+		}
+	}
+
+	// Distribute: the first and last stay, the others get equal gaps
+	if (distribute)
+	{
+		const bool horiz = mode == DistributeH;
+		std::vector<CAlignItem*> order;
+		for (size_t i = 0; i < items.size(); i++)
+		{
+			order.push_back(&items[i]);
+		}
+		std::sort(order.begin(), order.end(), horiz ? LessCenterX : LessCenterY);
+		double sizes = 0;
+		for (size_t i = 0; i < order.size(); i++)
+		{
+			sizes += horiz ? order[i]->box.Width() : order[i]->box.Height();
+		}
+		const CDRect& first = order.front()->box;
+		const CDRect& last = order.back()->box;
+		const double span = horiz ? last.right - first.left : last.bottom - first.top;
+		const double gap = (span - sizes) / (order.size() - 1);
+		double pos = (horiz ? first.right : first.bottom) + gap;
+		for (size_t i = 1; i + 1 < order.size(); i++)
+		{
+			const CDRect& b = order[i]->box;
+			if (horiz)
+			{
+				order[i]->shift.x = pos - b.left;
+				pos += b.Width() + gap;
+			}
+			else
+			{
+				order[i]->shift.y = pos - b.top;
+				pos += b.Height() + gap;
+			}
+		}
+	}
+
+	// With snap to grid the moves are whole grid steps, so pins stay on
+	// the grid
+	if (m_snap.GetGridSnap())
+	{
+		const double grid = m_snap.GetGrid();
+		for (size_t i = 0; i < items.size(); i++)
+		{
+			items[i].shift.x = floor(items[i].shift.x / grid + 0.5) * grid;
+			items[i].shift.y = floor(items[i].shift.y / grid + 0.5) * grid;
+		}
+	}
+
+	// Move each item like a drag, so the wires attached to it follow
+	std::vector<CDrawingObject*> selection(m_selected.begin(), m_selected.end());
+	SelectObject(new CDrawEditItem(this));
+	BeginNewChangeSet();
+	for (size_t i = 0; i < items.size(); i++)
+	{
+		const CDPoint r = items[i].shift;
+		if (r == CDPoint(0, 0))
+		{
+			continue;
+		}
+		UnSelect();
+		for (size_t j = 0; j < items[i].objects.size(); j++)
+		{
+			if (IsInDrawing(items[i].objects[j]))
+			{
+				Select(items[i].objects[j]);
+			}
+		}
+		CDragUtils drag(this);
+		drag.Begin(CDPoint(items[i].box.left, items[i].box.top), CDPoint(items[i].box.right, items[i].box.bottom));
+		if (GetOptions()->GetAutoDrag())
+		{
+			drag.Drag(r);
+		}
+		else
+		{
+			drag.Move(r);
+		}
+		drag.End(false);
+	}
+
+	// Select the same objects again (the ones still there)
+	UnSelect();
+	for (size_t i = 0; i < selection.size(); i++)
+	{
+		if (IsInDrawing(selection[i]))
+		{
+			Select(selection[i]);
+		}
+	}
+	SetModifiedFlag(TRUE);
+	Invalidate();
+}
+
 // Remove an item from the drawing...
 void CConCadDoc::Delete(drawingIterator it)
 {

@@ -386,7 +386,7 @@ double CDrawNoteText::DistanceFromPoint(CDPoint p)
 	distance = min( distance, l4.DistanceFromPoint( p, d ) );
 
 	LineStyle *theStyle = m_pDesign->GetOptions()->GetStyle(Style);
-	double width = min(0, theStyle->Thickness);// + (10 / (m_pDesign->GetTransform().GetZoomFactor()));
+	double width = min(0.0, theStyle->Thickness);// + (10 / (m_pDesign->GetTransform().GetZoomFactor()));
 	return distance - width;
 }
 

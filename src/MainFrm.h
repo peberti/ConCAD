@@ -69,6 +69,7 @@ protected:
 	CMFCToolBar m_wndToolBarDraw;
 	CMFCToolBar m_wndToolBarDrawGroup;
 	CMFCToolBar m_wndToolBarAnnotate;
+	CMFCToolBar m_wndToolBarAlign;
 	CDlgPositionBox m_wndPositionBox;
 	CDlgGetFindBox m_wndGetFindBox;
 
@@ -95,6 +96,8 @@ protected:
 	afx_msg void OnClose();
 	afx_msg void OnInitMenuPopup(CMenu* pPopupMenu, UINT nIndex, BOOL bSysMenu);
 	afx_msg void OnViewAnnotationtoolbar();
+	afx_msg void OnViewAligntoolbar();
+	afx_msg void OnUpdateViewAligntoolbar(CCmdUI* pCmdUI);
 	afx_msg void OnViewEdittoolbar();
 	afx_msg void OnViewFiletoolbar();
 	afx_msg void OnViewGrouptoolbar();

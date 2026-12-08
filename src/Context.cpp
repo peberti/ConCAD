@@ -185,7 +185,7 @@ BOOL CContext::SelectPen(LineStyle *pStyle, paint_options options)
 	return SelectPen(pStyle->Style, pStyle->Thickness, pStyle->Colour, options);
 }
 
-BOOL CContext::SelectPen(int Style, int Width, LONG Colour, paint_options options)
+BOOL CContext::SelectPen(int Style, double WidthIn, LONG Colour, paint_options options)
 {
 
 	switch (options)
@@ -231,9 +231,12 @@ BOOL CContext::SelectPen(int Style, int Width, LONG Colour, paint_options option
 
 	if (m_force_color) Colour = m_forced_color;
 
-	if (Width > 1 || m_pDC->IsPrinting())
+	// Thickness 1 (or less) is a hairline on screen; anything else, and all
+	// widths when printing, scales with the zoom (steps of 0.1 allowed)
+	int Width = static_cast<int> (WidthIn);
+	if (WidthIn > 1.001 || m_pDC->IsPrinting())
 	{
-		Width = static_cast<int> (m_Transform.doubleScale(Width));
+		Width = static_cast<int> (m_Transform.doubleScale(WidthIn));
 	}
 
 	// Does this pen already exist?
@@ -923,6 +926,16 @@ void CContext::PaintConnectPoint(CDPoint dp)
 	SelectPen(PS_SOLID, 0, cBOLD);
 	SetROP2(R2_COPYPEN);
 	m_pDC->Ellipse(CRect(p.x + size, p.y + size, p.x - size, p.y - size));
+}
+
+void CContext::PaintSelectionFrame(const CDRect &r)
+{
+	Transform t(m_Transform);
+	CRect rect = t.Scale(r);
+	rect.NormalizeRect();
+	rect.InflateRect(1, 1, 1, 1);
+	CRectTracker tracker(rect, CRectTracker::dottedLine);
+	tracker.Draw(GetDC());
 }
 
 void CContext::PaintTracker(CDRect &r)

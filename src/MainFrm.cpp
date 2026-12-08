@@ -38,6 +38,8 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_WM_INITMENUPOPUP()
 	ON_WM_TIMER()
 	ON_COMMAND(ID_VIEW_ANNOTATIONTOOLBAR, OnViewAnnotationtoolbar)
+	ON_COMMAND(ID_VIEW_ALIGNTOOLBAR, OnViewAligntoolbar)
+	ON_UPDATE_COMMAND_UI(ID_VIEW_ALIGNTOOLBAR, OnUpdateViewAligntoolbar)
 	ON_COMMAND(ID_VIEW_EDITTOOLBAR, OnViewEdittoolbar)
 	ON_COMMAND(ID_VIEW_FILETOOLBAR, OnViewFiletoolbar)
 	ON_COMMAND(ID_VIEW_GROUPTOOLBAR, OnViewGrouptoolbar)
@@ -162,6 +164,15 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 		return -1; // fail to create
 	}
 
+	CMFCToolBarInfo tbi7;
+	if (!m_wndToolBarAlign.CreateEx(this, dwCtrlStyle, dwStyle | CBRS_TOP, r, IDR_ALIGN) ||
+		!m_wndToolBarAlign.LoadToolBarEx(IDR_ALIGN, tbi7, TRUE))
+	{
+		TRACE0("Failed to create toolbar for align\n");
+		return -1; // fail to create
+	}
+	m_wndToolBarAlign.SetWindowText(_T("Align"));
+
 	CMFCToolBarInfo tbi6;
 	if (!m_wndPositionBox.CreateEx(this, dwCtrlStyle, dwStyle | CBRS_TOP, r, IDR_POSITION) ||
 		!m_wndPositionBox.LoadToolBarEx(IDR_POSITION, tbi6, TRUE))
@@ -185,6 +196,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	m_wndToolBarDraw.EnableDocking(CBRS_ALIGN_ANY);
 	m_wndToolBarAnnotate.EnableDocking(CBRS_ALIGN_ANY);
 	m_wndToolBarDrawGroup.EnableDocking(CBRS_ALIGN_ANY);
+	m_wndToolBarAlign.EnableDocking(CBRS_ALIGN_ANY);
 	m_wndPositionBox.EnableDocking(CBRS_ALIGN_ANY);
 	//m_wndPositionBox.EnableDocking(CBRS_ALIGN_TOP | CBRS_ALIGN_BOTTOM);
 	m_wndGetFindBox.EnableDocking(CBRS_ALIGN_LEFT | CBRS_ALIGN_RIGHT);
@@ -192,7 +204,8 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	// This will show the toolbars in the proper order
 	DockPane(&m_wndMenuBar);
 	DockPane(&m_wndPositionBox);
-	DockPaneLeftOf(&m_wndToolBarDrawGroup, &m_wndPositionBox);
+	DockPaneLeftOf(&m_wndToolBarAlign, &m_wndPositionBox);
+	DockPaneLeftOf(&m_wndToolBarDrawGroup, &m_wndToolBarAlign);
 	DockPaneLeftOf(&m_wndToolBarAnnotate, &m_wndToolBarDrawGroup);
 	DockPaneLeftOf(&m_wndToolBarDraw, &m_wndToolBarAnnotate);
 	DockPaneLeftOf(&m_wndToolBar, &m_wndToolBarDraw);
@@ -323,6 +336,17 @@ void CMainFrame::OnViewAnnotationtoolbar()
 	RecalcLayout();
 }
 
+void CMainFrame::OnViewAligntoolbar()
+{
+	ShowPane(&m_wndToolBarAlign, !(m_wndToolBarAlign.IsVisible()), FALSE, TRUE);
+	RecalcLayout();
+}
+
+void CMainFrame::OnUpdateViewAligntoolbar(CCmdUI* pCmdUI)
+{
+	pCmdUI->SetCheck(m_wndToolBarAlign.IsWindowVisible());
+}
+
 void CMainFrame::OnUpdateViewAnnotationtoolbar(CCmdUI* pCmdUI)
 {
 	pCmdUI->SetCheck(m_wndToolBarAnnotate.IsWindowVisible());
@@ -443,7 +467,7 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 // The second grid's sizes (mm) for the - / + buttons
 double CMainFrame::NextGrid2Step(bool larger)
 {
-	static const double steps[] = { 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100 };
+	static const double steps[] = { 0.01, 0.05, 0.1, 0.5, 2, 3, 4, 5, 6, 7, 8 }; // as the snap grid's
 	const int count = sizeof(steps) / sizeof(steps[0]);
 	const double spacing = CGridLook::Get().spacing2;
 	const double eps = 1e-6;
