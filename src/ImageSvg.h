@@ -30,7 +30,7 @@ public:
 	virtual void Paint(CDC &dc, CRect rect, int rotmir);
 
 	// Draw the SVG into the rectangle a..b (drawing units), keeping its aspect ratio
-	void PaintVector(CContext &dc, CDPoint a, CDPoint b, const CDetails &details) const;
+	void PaintVector(CContext &dc, CDPoint a, CDPoint b, const CDetails &details, bool selected = false) const;
 
 	// Get the type of this object
 	virtual CString GetType();

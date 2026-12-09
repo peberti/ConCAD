@@ -377,7 +377,7 @@ void CDrawMetaFile::Paint(CContext &dc, paint_options options)
 	CTCImage *pImage = m_pDesign->GetOption().GetImage(m_metafile);
 	if (pImage && pImage->GetType() == _T("SVG"))
 	{
-		static_cast<CImageSvg*> (pImage)->PaintVector(dc, sma, smb, m_pDesign->GetDetails());
+		static_cast<CImageSvg*> (pImage)->PaintVector(dc, sma, smb, m_pDesign->GetDetails(), options == draw_selected);
 	}
 	else if (pImage)
 	{

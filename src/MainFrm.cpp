@@ -467,7 +467,7 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 // The second grid's sizes (mm) for the - / + buttons
 double CMainFrame::NextGrid2Step(bool larger)
 {
-	static const double steps[] = { 0.01, 0.05, 0.1, 0.5, 2, 3, 4, 5, 6, 7, 8 }; // as the snap grid's
+	static const double steps[] = { 0.01, 0.05, 0.1, 0.5, 1, 2, 3, 4, 5, 6, 7, 8 }; // as the snap grid's
 	const int count = sizeof(steps) / sizeof(steps[0]);
 	const double spacing = CGridLook::Get().spacing2;
 	const double eps = 1e-6;

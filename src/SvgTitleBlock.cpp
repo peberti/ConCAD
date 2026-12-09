@@ -4,6 +4,7 @@
 #include "Details.h"
 #include "DPoint.h"
 #include "ConCad.h"
+#include "colour.h"
 #include <shlobj.h>
 #include <algorithm>
 #include <wincrypt.h>
@@ -153,7 +154,7 @@ void EmitShapePath(CDC& dc, const NSVGshape* shape,
 }
 
 void RenderShape(CContext& cdc, const NSVGshape* shape,
-                 const ViewBoxXform& xf)
+                 const ViewBoxXform& xf, bool selected)
 {
 	if (!shape) return;
 	if ((shape->flags & NSVG_FLAGS_VISIBLE) == 0) return;
@@ -167,11 +168,19 @@ void RenderShape(CContext& cdc, const NSVGshape* shape,
 	{
 		int sw = (int)(xf.MapDist((double)shape->strokeWidth) + 0.5);
 		if (sw < 1) sw = 1;
-		cdc.SelectPen(PS_SOLID, sw, (LONG)NsvgColorToCOLORREF(shape->stroke.color));
+		cdc.SelectPen(PS_SOLID, sw, (LONG)NsvgColorToCOLORREF(shape->stroke.color),
+		              selected ? draw_selected : draw_normal);
 	}
 	if (hasFill)
 	{
-		cdc.SelectBrush(NsvgColorToCOLORREF(shape->fill.color));
+		// Selected: fills take the selection colour too, except white ones
+		// (backgrounds), so the image still reads
+		COLORREF fill = NsvgColorToCOLORREF(shape->fill.color);
+		if (selected && !(GetRValue(fill) >= 240 && GetGValue(fill) >= 240 && GetBValue(fill) >= 240))
+		{
+			fill = cSELECT;
+		}
+		cdc.SelectBrush(fill);
 	}
 
 	CDC* pDC = cdc.GetDC();
@@ -821,7 +830,7 @@ void RenderTextsRecursive(rapidxml::xml_node<>* node, CContext& dc,
 
 //=========================================================================
 void CSvgTitleBlock::Paint(CContext& dc, CDPoint tl, CDPoint br,
-                           const CDetails& details) const
+                           const CDetails& details, bool selected) const
 {
 	if (!m_image) return;
 
@@ -829,7 +838,7 @@ void CSvgTitleBlock::Paint(CContext& dc, CDPoint tl, CDPoint br,
 		(double)m_image->width, (double)m_image->height, tl, br);
 
 	for (const NSVGshape* shape = m_image->shapes; shape; shape = shape->next)
-		RenderShape(dc, shape, xf);
+		RenderShape(dc, shape, xf, selected);
 
 	if (m_svgUtf8.IsEmpty()) return;
 

@@ -91,7 +91,8 @@ public:
 
 	// Render the parsed SVG into the rectangle (tl..br), preserving the
 	// SVG viewBox's aspect ratio (letterbox).
-	void Paint(CContext& dc, CDPoint tl, CDPoint br, const CDetails& details) const;
+	// selected: lines and (non-white) fills in the selection colour
+	void Paint(CContext& dc, CDPoint tl, CDPoint br, const CDetails& details, bool selected = false) const;
 
 private:
 	NSVGimage* m_image;

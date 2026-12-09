@@ -1108,23 +1108,21 @@ void CConCadMultiDoc::SetVersionFields(const CString& sRevision, const CString& 
 // Show "[Write protected]" after the file name in the window titles.
 void CConCadMultiDoc::SetPathName(LPCTSTR lpszPathName, BOOL bAddToMRU)
 {
-	// A design made from a template is new and untitled; named after the
-	// template ("Harness 1"), as Word names a new document "Document1"
+	// A design made from a template is new and untitled: the same title
+	// as a new blank design (File -> New), from the same counter
 	if (m_bFromTemplate)
 	{
 		m_bFromTemplate = false;
 		m_strPathName.Empty();
-		static int s_nFromTemplate = 0;
-		CString name = lpszPathName;
-		name = name.Mid(name.ReverseFind(_T('\\')) + 1);
-		const int dot = name.ReverseFind(_T('.'));
-		if (dot > 0)
+		CConCadDocTemplate *pTemplate = dynamic_cast<CConCadDocTemplate*>(GetDocTemplate());
+		if (pTemplate != NULL)
 		{
-			name = name.Left(dot);
+			pTemplate->SetNextUntitledTitle(this);
 		}
-		CString title;
-		title.Format(_T("%s %d"), (LPCTSTR) name, ++s_nFromTemplate);
-		SetTitle(title);
+		else
+		{
+			SetTitle(_T("Untitled"));
+		}
 		return;
 	}
 

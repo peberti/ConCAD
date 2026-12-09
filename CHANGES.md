@@ -2127,8 +2127,9 @@ new designs can be started from one.
   date, the variable values and the revision history are cleared, and the
   copy is not write-protected. The open design itself is not changed.
 - **New from a template**: File → New from Template…, the start dialog, or
-  double-clicking a `.cct` in Explorer. The design opens untitled, named
-  after the template ("Harness 1"), with page setup and all content from
+  double-clicking a `.cct` in Explorer. The design opens untitled, with
+  the same title as a new blank design (the next "ConCAD<n>", one counter
+  for both; `CConCadDocTemplate`), and page setup and all content from
   the template. Like File → New it gets Revision 0.1 and the Design Details
   values ticked "Keep" (kept variables fill in or add to the template's
   variables). Save asks for a file name (the File Names pattern, `.con`).
@@ -2406,7 +2407,7 @@ a comma is accepted). Inch mode is unchanged (thousandths of an inch).
 
 The toolbar's "toggle grid size" button is replaced by a **-** button
 left of the size and a **+** button right of it. They step through 0.01,
-0.05, 0.1, 0.5, 2, 3, 4, 5, 6, 7 and 8 mm (the same steps as the second
+0.05, 0.1, 0.5, 1, 2, 3, 4, 5, 6, 7 and 8 mm (the same steps as the second
 grid's, �71); a user-set size in between steps to the next one. The button at the end of the
 range is greyed out. Ctrl+G (View -> Next Grid Size) still cycles as
 before.
@@ -2521,7 +2522,7 @@ Files: `src/ConCadView.cpp` (`OnKeyDown`), `src/Item.cpp` + `src/Object.h`
 - The position toolbar has the second grid too, after the snap grid's
   size: a **second grid** button (four small crosses; pressed while it is
   shown), **-**, its spacing in mm, **+**, `mm`. - / + step through 0.01,
-  0.05, 0.1, 0.5, 2, 3, 4, 5, 6, 7 and 8 mm, as the snap grid (a
+  0.05, 0.1, 0.5, 1, 2, 3, 4, 5, 6, 7 and 8 mm, as the snap grid (a
   user-set spacing steps to the next one) and also switch the second grid on. The toolbar and the
   Grid settings page change the same settings. The saved toolbar button
   lists are cleared once more on the first start
@@ -2551,6 +2552,9 @@ line and the objects as bars.
   no-connects, bus entries and rulers are not items themselves: wires
   attached to a moved item follow it as when it is dragged (with auto
   drag off they stay, as for the mouse).
+- Inside a group or module that is open for editing (Edit Group), the
+  selected objects are separate items, so its texts etc. can be aligned
+  with each other.
 - Align: the edges / centres line up with the box around all items (left
   edge with the leftmost, centre with the centre of that box, ...).
   Needs 2 or more items.
@@ -2640,6 +2644,31 @@ folder), and remembered all of them for the next start.
 
 Files: `tools/LibraryOrganizer/LibraryOrganizer.cs` (`Places.FindLibraries`,
 the closing handler).
+
+---
+
+## 77. Align anchor, Ctrl+drag adds to the selection, selected SVG images
+
+- **Align anchor:** with several objects selected, click one of them: it
+  becomes the anchor and gets a 2 pixel solid frame in the selection
+  colour. Align Left/Centre/Right/Top/Middle/Bottom then line the others
+  up with the anchor instead of with the outermost item. Without an
+  anchor (e.g. right after a selection box) they line up with the
+  outermost item as before. Distribute ignores the anchor. The anchor
+  stays after aligning and is dropped when it is unselected.
+- **Ctrl+drag** from an empty place starts a selection box that adds to
+  the selection, also when one object is selected (and open in Tool
+  Options). Before, Ctrl+drag with something selected moved the
+  selection.
+- **Selected SVG images** (also inside a component) draw their lines in
+  the selection colour, and their fills too except white ones
+  (backgrounds), as other selected objects. Hover is unchanged.
+
+Files: `src/ConCadDoc.h/.cpp` (`m_align_anchor`, `SetAlignAnchor`,
+`PaintAlignAnchor`, `AlignSelection`), `src/Item.cpp` (anchor click,
+`m_add_box`), `src/Object.h`, `src/Context.h/.cpp` (`PaintAnchorFrame`),
+`src/Paint.cpp`, `src/SvgTitleBlock.h/.cpp`, `src/ImageSvg.h/.cpp`,
+`src/DrawMetafile.cpp`.
 
 ---
 
@@ -3257,7 +3286,7 @@ XML-saved files.
     Options links the same way. Save/reopen the design: still linked.
     An older module (stored before) opens with Name + Partnumber ticked.
 83. **Grid - / +** - start ConCAD: the position toolbar reads
-    `- 2.0 + mm`. Click - : 0.5, 0.1, 0.05, 0.01 (then - is greyed);
+    `- 2.0 + mm`. Click - : 1.0, 0.5, 0.1, 0.05, 0.01 (then - is greyed);
     + goes 2.0, 3.0, 4.0 ... 8.0 (then + is greyed). The
     dots on the sheet follow (hidden when too dense at the zoom).
     Options -> Grid -> user set 1.2 mm: toolbar shows 1.2, + goes to
@@ -3324,3 +3353,11 @@ XML-saved files.
     stays in `Documents\ConCAD\library`), click Organize: it is not in
     the list. Open it with *Open...*, close and start the Organizer again:
     it is listed (remembered). Attach it again in ConCAD: listed as before.
+94. **Align anchor / Ctrl+drag / SVG** - drag a box round three texts of
+    different widths: Align Right lines them up with the rightmost. Click
+    the middle one (thick frame), Align Left: the others line up with
+    its left edge; Ctrl+Z. Click one text, then Ctrl+drag a box round two
+    others: all three selected (nothing moved). Select a component with
+    an SVG image: the image's lines and coloured fills turn the
+    selection colour; white stays white. Open a group (Edit Group),
+    select two of its texts: Align is enabled.

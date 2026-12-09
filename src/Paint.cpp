@@ -211,6 +211,7 @@ void CConCadView::OnDraw(CDC* pDC)
 		if (!pDC->IsPrinting())
 		{
 			GetCurrentDocument()->PaintGroupFrames(dc);
+			GetCurrentDocument()->PaintAlignAnchor(dc);
 		}
 
 		// Now draw the selectable object, so it stands out...

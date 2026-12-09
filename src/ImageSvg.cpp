@@ -31,12 +31,12 @@ void CImageSvg::Paint(CDC &dc, CRect rect, int)
 	PaintInvalid(dc, rect);
 }
 
-void CImageSvg::PaintVector(CContext &dc, CDPoint a, CDPoint b, const CDetails &details) const
+void CImageSvg::PaintVector(CContext &dc, CDPoint a, CDPoint b, const CDetails &details, bool selected) const
 {
 	// The renderer wants top-left/bottom-right; the content itself is not rotated
 	CDPoint tl(min(a.x, b.x), min(a.y, b.y));
 	CDPoint br(max(a.x, b.x), max(a.y, b.y));
-	m_svg.Paint(dc, tl, br, details);
+	m_svg.Paint(dc, tl, br, details, selected);
 }
 
 CString CImageSvg::GetType()

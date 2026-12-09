@@ -351,6 +351,7 @@ class CContext
 public:
 	void PaintTracker(CDRect &r);
 	void PaintSelectionFrame(const CDRect &r); // the tracker's dotted frame, without handles
+	void PaintAnchorFrame(const CDRect &r); // a 2 pixel frame round the align anchor
 	void PaintConnectPoint(CDPoint p);
 
 	CContext(CWnd *, Transform); // Construction from window

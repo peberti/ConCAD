@@ -51,6 +51,7 @@ CConCadDoc::CConCadDoc(CMultiSheetDoc *pParent)
 	m_DuplicateObjectOnly = FALSE;
 	m_open_group = 0;
 	m_group_frames_shown = false;
+	m_align_anchor = NULL;
 	m_net_hl_source = NULL;
 	m_net_hl_generation = 0;
 	m_net_hl_painted = NULL;
@@ -1074,6 +1075,10 @@ void CConCadDoc::UnSelect(CDrawingObject *p)
 	{
 		m_selected.erase(it);
 	}
+	if (p == m_align_anchor)
+	{
+		m_align_anchor = NULL;
+	}
 }
 
 // Unselect the objects
@@ -1088,6 +1093,7 @@ void CConCadDoc::UnSelect()
 	}
 
 	m_selected.erase(m_selected.begin(), m_selected.end());
+	m_align_anchor = NULL;
 }
 
 // Change the Z-order of the selected objects
@@ -1314,12 +1320,14 @@ static void GetAlignItems(CConCadDoc* pDoc, std::vector<CAlignItem>& items)
 		{
 			continue;
 		}
+		// Inside the group being edited the objects are separate items
+		const int group = obj->m_group == pDoc->GetOpenGroup() ? 0 : obj->m_group;
 		CAlignItem* pItem = NULL;
-		if (obj->m_group != 0)
+		if (group != 0)
 		{
 			for (size_t i = 0; i < items.size() && pItem == NULL; i++)
 			{
-				if (items[i].group == obj->m_group)
+				if (items[i].group == group)
 				{
 					pItem = &items[i];
 				}
@@ -1332,14 +1340,14 @@ static void GetAlignItems(CConCadDoc* pDoc, std::vector<CAlignItem>& items)
 		if (pItem == NULL)
 		{
 			CAlignItem item;
-			item.group = obj->m_group;
+			item.group = group;
 			item.hasBox = false;
 			items.push_back(item);
 			pItem = &items.back();
 		}
 		pItem->objects.push_back(obj);
 		// A module's box is all of its objects (as its frame)
-		if (obj->GetType() != xModuleInfo && (obj->m_group != 0 || IsAlignObject(obj)))
+		if (obj->GetType() != xModuleInfo && (group != 0 || IsAlignObject(obj)))
 		{
 			CDRect box(obj->m_point_a.x, obj->m_point_a.y, obj->m_point_b.x, obj->m_point_b.y);
 			box.NormalizeRect();
@@ -1366,6 +1374,57 @@ static void GetAlignItems(CConCadDoc* pDoc, std::vector<CAlignItem>& items)
 	}
 }
 
+// The item that holds the anchor object (-1 = none)
+static int FindAnchorItem(const std::vector<CAlignItem>& items, CDrawingObject* anchor)
+{
+	if (anchor == NULL)
+	{
+		return -1;
+	}
+	for (size_t i = 0; i < items.size(); i++)
+	{
+		for (size_t j = 0; j < items[i].objects.size(); j++)
+		{
+			if (items[i].objects[j] == anchor)
+			{
+				return (int)i;
+			}
+		}
+	}
+	return -1;
+}
+
+void CConCadDoc::SetAlignAnchor(CDrawingObject *obj)
+{
+	if (obj != m_align_anchor)
+	{
+		m_align_anchor = obj;
+		Invalidate();
+	}
+}
+
+CDrawingObject* CConCadDoc::GetAlignAnchor() const
+{
+	return m_align_anchor != NULL && IsSelected(m_align_anchor) ? m_align_anchor : NULL;
+}
+
+// The anchor gets a thicker frame, while there is something to align it with
+void CConCadDoc::PaintAlignAnchor(CContext &dc)
+{
+	CDrawingObject *anchor = GetAlignAnchor();
+	if (anchor == NULL)
+	{
+		return;
+	}
+	std::vector<CAlignItem> items;
+	GetAlignItems(this, items);
+	const int i = FindAnchorItem(items, anchor);
+	if (items.size() >= 2 && i >= 0)
+	{
+		dc.PaintAnchorFrame(items[i].box);
+	}
+}
+
 int CConCadDoc::CountAlignItems()
 {
 	if (!IsSelected())
@@ -1389,6 +1448,7 @@ static bool LessCenterY(const CAlignItem* a, const CAlignItem* b)
 
 void CConCadDoc::AlignSelection(AlignMode mode)
 {
+	CDrawingObject *anchor = GetAlignAnchor();
 	std::vector<CAlignItem> items;
 	GetAlignItems(this, items);
 	const bool distribute = mode == DistributeH || mode == DistributeV;
@@ -1405,6 +1465,14 @@ void CConCadDoc::AlignSelection(AlignMode mode)
 		all.top = min(all.top, items[i].box.top);
 		all.right = max(all.right, items[i].box.right);
 		all.bottom = max(all.bottom, items[i].box.bottom);
+	}
+
+	// With an anchor (the selected object clicked last) the others line up
+	// with it instead of with the outermost item
+	const int anchor_item = FindAnchorItem(items, anchor);
+	if (anchor_item >= 0)
+	{
+		all = items[anchor_item].box;
 	}
 
 	for (size_t i = 0; i < items.size(); i++)
@@ -1525,6 +1593,10 @@ void CConCadDoc::AlignSelection(AlignMode mode)
 		{
 			Select(selection[i]);
 		}
+	}
+	if (anchor != NULL && IsSelected(anchor))
+	{
+		m_align_anchor = anchor;
 	}
 	SetModifiedFlag(TRUE);
 	Invalidate();

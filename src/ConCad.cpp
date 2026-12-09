@@ -542,7 +542,7 @@ BOOL CConCadApp::InitInstance()
 
 	// Register the application's document templates.  Document templates
 	//  serve as the connection between documents, frame windows and views.
-	m_pDocTemplate = new CMultiDocTemplate(IDR_TCADTYPE, RUNTIME_CLASS(CConCadMultiDoc), RUNTIME_CLASS(CChildFrame), // custom MDI child frame
+	m_pDocTemplate = new CConCadDocTemplate(IDR_TCADTYPE, RUNTIME_CLASS(CConCadMultiDoc), RUNTIME_CLASS(CChildFrame), // custom MDI child frame
 			RUNTIME_CLASS(CConCadView));
 	AddDocTemplate(m_pDocTemplate);
 

@@ -32,6 +32,22 @@
 /////////////////////////////////////////////////////////////////////////////
 // CConCadMultiDoc document
 
+// The design document template: a design made from a template gets the
+// next "ConCAD<n>" title, from the same counter as File -> New
+class CConCadDocTemplate: public CMultiDocTemplate
+{
+public:
+	CConCadDocTemplate(UINT nIDResource, CRuntimeClass* pDocClass, CRuntimeClass* pFrameClass, CRuntimeClass* pViewClass) :
+		CMultiDocTemplate(nIDResource, pDocClass, pFrameClass, pViewClass)
+	{
+	}
+	void SetNextUntitledTitle(CDocument* pDoc)
+	{
+		SetDefaultTitle(pDoc);
+		m_nUntitledCount++;
+	}
+};
+
 class CConCadMultiDoc: public CMultiSheetDoc
 {
 protected:

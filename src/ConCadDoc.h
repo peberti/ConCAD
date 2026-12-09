@@ -121,6 +121,7 @@ protected:
 	BOOL m_DuplicateObjectOnly;
 	int m_open_group; // Module group being edited, 0 = none
 	bool m_group_frames_shown; // PaintGroupFrames drew a frame last time
+	CDrawingObject *m_align_anchor; // clicked object of the selection: Align lines up with it (NULL = none)
 
 	// Net highlight (PaintNetHighlight): the cache and what it was built for
 	static unsigned int s_net_generation; // raised by every change in any design
@@ -285,6 +286,11 @@ public:
 	};
 	int CountAlignItems();
 	void AlignSelection(AlignMode mode);
+	// The selected object clicked last: the others are aligned to it.
+	// Only used while it is selected and 2 or more items are
+	void SetAlignAnchor(CDrawingObject *obj);
+	CDrawingObject* GetAlignAnchor() const;
+	void PaintAlignAnchor(CContext &dc);
 
 	// Is this object still in the drawing (to compenstate for different things
 	// that can delete objects in drawings, whilst others have pointers to them)

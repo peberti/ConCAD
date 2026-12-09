@@ -1450,7 +1450,7 @@ void CConCadView::OnToggleGridSize()
 // between; 0 at the end.  Returned in GetAccurateGrid units.
 double CConCadView::NextGridStep(bool larger)
 {
-	static const double stepsMm[] = { 0.01, 0.05, 0.1, 0.5, 2, 3, 4, 5, 6, 7, 8 };
+	static const double stepsMm[] = { 0.01, 0.05, 0.1, 0.5, 1, 2, 3, 4, 5, 6, 7, 8 };
 	const int count = sizeof(stepsMm) / sizeof(stepsMm[0]);
 	const double unit = 10.0 * PIXELSPERMM; // GetAccurateGrid units per mm
 	double steps[count];

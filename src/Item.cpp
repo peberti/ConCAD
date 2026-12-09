@@ -47,6 +47,7 @@ CDrawEditItem::CDrawEditItem(CConCadDoc *pDesign) :
 	EditMethodText = -1;
 	InMove = FALSE;
 	InSelectByDrag = FALSE;
+	m_add_box = false;
 	LastPos = CDPoint(-1, -1);
 	m_last_click_time = 0;
 }
@@ -351,11 +352,16 @@ void CDrawEditItem::ClickSelection(CDPoint p, CDPoint no_snap_p)
 		}
 		else
 		{
+			// Clicking one of the selected objects makes it the anchor
+			// that Align lines the others up with
+			const bool was_selected = m_pDesign->IsSelected(closest_object) != FALSE;
+
 			// Move selected item to the head
 			m_pDesign->BeginNewChangeSet();
 			changeset_started = true;
 			m_pDesign->SelectGroup(closest_object);
 			m_pDesign->MarkChangeForUndo(closest_object);
+			m_pDesign->SetAlignAnchor(was_selected ? closest_object : NULL);
 		}
 
 		closest_object->Display();
@@ -443,6 +449,11 @@ void CDrawEditItem::LButtonDown(CDPoint p, CDPoint no_snap_p)
 		return;
 	}
 
+	// Ctrl+drag from an empty place: a selection box that adds to the
+	// selection (also when one object is selected and being edited)
+	const bool ctrl_on_empty = GetAsyncKeyState(VK_CONTROL) < 0 && GetAsyncKeyState(VK_MENU) >= 0
+		&& m_pDesign->IsSelected() && GetClosestObject(no_snap_p) == NULL;
+
 	ClickSelection(p, no_snap_p);
 
 	// Double-click a wire, cable, label, power symbol, junction or
@@ -456,7 +467,8 @@ void CDrawEditItem::LButtonDown(CDPoint p, CDPoint no_snap_p)
 
 	// Was a selection found?
 	// Or force selection of grabbox by holding down ALT?
-	if (!m_pDesign->IsSelected() || GetAsyncKeyState(VK_MENU) < 0)
+	const bool add_box = ctrl_on_empty && EditMethodText == -1;
+	if (!m_pDesign->IsSelected() || GetAsyncKeyState(VK_MENU) < 0 || add_box)
 	{
 		// No, so start the select box...
 		m_point_a = no_snap_p;
@@ -464,6 +476,7 @@ void CDrawEditItem::LButtonDown(CDPoint p, CDPoint no_snap_p)
 
 		InMove = FALSE;
 		InSelectByDrag = TRUE;
+		m_add_box = add_box || GetAsyncKeyState(VK_CONTROL) < 0;
 
 		Display();
 	}
@@ -661,11 +674,21 @@ void CDrawEditItem::LButtonUp(CDPoint p, CDPoint no_snap_p)
 		//*** Must select a block of items
 		//*** Select so they can be moved or cut/copied
 
-		// Unselect the edited items
-		if (GetAsyncKeyState(VK_CONTROL) == 0)
+		// Unselect the edited items, unless Ctrl adds to the selection
+		if (m_add_box)
+		{
+			// Stop editing the one selected object; it stays selected
+			if (!m_segment && m_pDesign->IsSingleItemSelected())
+			{
+				(m_pDesign->GetSingleSelectedItem())->EndEdit();
+			}
+			m_segment = 1;
+		}
+		else
 		{
 			EndSelection();
 		}
+		m_add_box = false;
 
 		// Select the items in the box (if any)
 		m_pDesign->Select(m_point_a, m_point_b);

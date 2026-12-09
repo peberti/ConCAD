@@ -938,6 +938,20 @@ void CContext::PaintSelectionFrame(const CDRect &r)
 	tracker.Draw(GetDC());
 }
 
+void CContext::PaintAnchorFrame(const CDRect &r)
+{
+	Transform t(m_Transform);
+	CRect rect = t.Scale(r);
+	rect.NormalizeRect();
+	rect.InflateRect(3, 3, 3, 3);
+	CPen pen(PS_SOLID, 2, cSELECT);
+	CPen *old_pen = m_pDC->SelectObject(&pen);
+	CGdiObject *old_brush = m_pDC->SelectStockObject(NULL_BRUSH);
+	m_pDC->Rectangle(rect);
+	m_pDC->SelectObject(old_brush);
+	m_pDC->SelectObject(old_pen);
+}
+
 void CContext::PaintTracker(CDRect &r)
 {
 	// Convert to normal

@@ -1249,6 +1249,7 @@ class CDrawEditItem: public CDrawingObject
 {
 	BOOL InMove;
 	BOOL InSelectByDrag;
+	bool m_add_box; // the selection box adds to the selection (Ctrl+drag)
 	int EditMethodText;
 	CDPoint LastPos;
 	CDPoint OffsetMove;
