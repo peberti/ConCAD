@@ -1403,6 +1403,27 @@ void CConCadDoc::SetAlignAnchor(CDrawingObject *obj)
 	}
 }
 
+void CConCadDoc::KeepFirstAsAnchor(CDrawingObject *added)
+{
+	if (GetAlignAnchor() != NULL)
+	{
+		return;
+	}
+	std::vector<CAlignItem> items;
+	GetAlignItems(this, items);
+	if (items.empty())
+	{
+		if (added != NULL && !IsSelected())
+		{
+			SetAlignAnchor(added);
+		}
+	}
+	else if (items.size() == 1)
+	{
+		SetAlignAnchor(items[0].objects[0]);
+	}
+}
+
 CDrawingObject* CConCadDoc::GetAlignAnchor() const
 {
 	return m_align_anchor != NULL && IsSelected(m_align_anchor) ? m_align_anchor : NULL;

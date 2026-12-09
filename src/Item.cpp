@@ -343,6 +343,7 @@ void CDrawEditItem::ClickSelection(CDPoint p, CDPoint no_snap_p)
 			}
 			else
 			{
+				m_pDesign->KeepFirstAsAnchor(closest_object);
 				m_pDesign->SelectGroup(closest_object);
 			}
 		}
@@ -352,16 +353,15 @@ void CDrawEditItem::ClickSelection(CDPoint p, CDPoint no_snap_p)
 		}
 		else
 		{
-			// Clicking one of the selected objects makes it the anchor
-			// that Align lines the others up with
-			const bool was_selected = m_pDesign->IsSelected(closest_object) != FALSE;
-
 			// Move selected item to the head
 			m_pDesign->BeginNewChangeSet();
 			changeset_started = true;
 			m_pDesign->SelectGroup(closest_object);
 			m_pDesign->MarkChangeForUndo(closest_object);
-			m_pDesign->SetAlignAnchor(was_selected ? closest_object : NULL);
+
+			// The object selected first, or a selected one clicked, is the
+			// anchor that Align lines the others up with
+			m_pDesign->SetAlignAnchor(closest_object);
 		}
 
 		closest_object->Display();
@@ -683,6 +683,7 @@ void CDrawEditItem::LButtonUp(CDPoint p, CDPoint no_snap_p)
 				(m_pDesign->GetSingleSelectedItem())->EndEdit();
 			}
 			m_segment = 1;
+			m_pDesign->KeepFirstAsAnchor(NULL);
 		}
 		else
 		{

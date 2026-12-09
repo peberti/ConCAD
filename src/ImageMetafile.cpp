@@ -24,6 +24,7 @@
 #include "stdafx.h"
 #include "ImageMetafile.h"
 #include <math.h>
+#include <vector>
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -68,6 +69,63 @@ void CImageMetafile::SaveXML(CXMLWriter &xml)
 
 // Draw this image on the screen
 void CImageMetafile::Paint(CDC &dc, CRect rect, int rotmir)
+{
+	Paint(dc, rect, rotmir, CLR_INVALID);
+}
+
+// White (or nearly) stays: backgrounds, so a highlighted image still reads
+static bool IsWhitish(COLORREF c)
+{
+	return GetRValue(c) >= 240 && GetGValue(c) >= 240 && GetBValue(c) >= 240;
+}
+
+// Plays each record; the pens and brushes it creates get the highlight colour
+static int CALLBACK HighlightRecord(HDC hdc, HANDLETABLE *table, const ENHMETARECORD *rec, int objects, LPARAM data)
+{
+	const COLORREF highlight = (COLORREF) data;
+	switch (rec->iType)
+	{
+		case EMR_CREATEPEN:
+		case EMR_EXTCREATEPEN:
+		case EMR_CREATEBRUSHINDIRECT:
+		{
+			std::vector<BYTE> copy((const BYTE *) rec, (const BYTE *) rec + rec->nSize);
+			COLORREF *colour = NULL;
+			if (rec->iType == EMR_CREATEPEN && rec->nSize >= sizeof(EMRCREATEPEN))
+			{
+				colour = &((EMRCREATEPEN *) copy.data())->lopn.lopnColor;
+			}
+			else if (rec->iType == EMR_EXTCREATEPEN && rec->nSize >= sizeof(EMREXTCREATEPEN))
+			{
+				EMREXTCREATEPEN *pen = (EMREXTCREATEPEN *) copy.data();
+				if (pen->elp.elpBrushStyle == BS_SOLID)
+				{
+					colour = &pen->elp.elpColor;
+				}
+			}
+			else if (rec->iType == EMR_CREATEBRUSHINDIRECT && rec->nSize >= sizeof(EMRCREATEBRUSHINDIRECT))
+			{
+				EMRCREATEBRUSHINDIRECT *brush = (EMRCREATEBRUSHINDIRECT *) copy.data();
+				if (brush->lb.lbStyle == BS_SOLID || brush->lb.lbStyle == BS_HATCHED)
+				{
+					colour = &brush->lb.lbColor;
+				}
+			}
+			if (colour != NULL && !IsWhitish(*colour))
+			{
+				*colour = highlight;
+			}
+			PlayEnhMetaFileRecord(hdc, table, (const ENHMETARECORD *) copy.data(), objects);
+			break;
+		}
+		default:
+			PlayEnhMetaFileRecord(hdc, table, rec, objects);
+			break;
+	}
+	return 1;
+}
+
+void CImageMetafile::Paint(CDC &dc, CRect rect, int rotmir, COLORREF highlight)
 {
 	// Do we need to restore the world transform?
 	BOOL RestoreTransform = FALSE;
@@ -155,7 +213,14 @@ void CImageMetafile::Paint(CDC &dc, CRect rect, int rotmir)
 		rect.bottom = rect.top + width;
 	}
 
-	PlayEnhMetaFile(dc.m_hDC, m_oMetaFile, &rect);
+	if (highlight == CLR_INVALID)
+	{
+		PlayEnhMetaFile(dc.m_hDC, m_oMetaFile, &rect);
+	}
+	else
+	{
+		EnumEnhMetaFile(dc.m_hDC, m_oMetaFile, HighlightRecord, (LPVOID) (LPARAM) highlight, &rect);
+	}
 
 	if (RestoreTransform)
 	{

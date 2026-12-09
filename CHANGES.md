@@ -2649,26 +2649,32 @@ the closing handler).
 
 ## 77. Align anchor, Ctrl+drag adds to the selection, selected SVG images
 
-- **Align anchor:** with several objects selected, click one of them: it
-  becomes the anchor and gets a 2 pixel solid frame in the selection
-  colour. Align Left/Centre/Right/Top/Middle/Bottom then line the others
-  up with the anchor instead of with the outermost item. Without an
-  anchor (e.g. right after a selection box) they line up with the
-  outermost item as before. Distribute ignores the anchor. The anchor
-  stays after aligning and is dropped when it is unselected.
+- **Align anchor:** the object selected first (click, or Ctrl+click
+  with nothing selected) is the anchor; objects added with Ctrl+click or
+  Ctrl+drag do not change it. Clicking another of the selected objects
+  makes that one the anchor. With 2 or more items selected the anchor
+  has a 2 pixel solid frame in the selection colour, and Align
+  Left/Centre/Right/Top/Middle/Bottom line the others up with it instead
+  of with the outermost item. A plain selection box sets no anchor
+  (outermost item as before) - click one of the objects to set it.
+  Distribute ignores the anchor. The anchor stays after aligning and is
+  dropped when it is unselected.
 - **Ctrl+drag** from an empty place starts a selection box that adds to
   the selection, also when one object is selected (and open in Tool
   Options). Before, Ctrl+drag with something selected moved the
   selection.
-- **Selected SVG images** (also inside a component) draw their lines in
-  the selection colour, and their fills too except white ones
-  (backgrounds), as other selected objects. Hover is unchanged.
+- **Selected images** (also inside a component): SVG and metafile
+  (EMF, e.g. Connectors.TCLib "Connection block") images draw their lines
+  in the selection colour, and their fills too except white ones
+  (backgrounds), as other selected objects. For a metafile the pens and
+  brushes are recoloured while it is played (`EnumEnhMetaFile`); bitmaps
+  inside it keep their colours. Hover is unchanged.
 
 Files: `src/ConCadDoc.h/.cpp` (`m_align_anchor`, `SetAlignAnchor`,
 `PaintAlignAnchor`, `AlignSelection`), `src/Item.cpp` (anchor click,
 `m_add_box`), `src/Object.h`, `src/Context.h/.cpp` (`PaintAnchorFrame`),
 `src/Paint.cpp`, `src/SvgTitleBlock.h/.cpp`, `src/ImageSvg.h/.cpp`,
-`src/DrawMetafile.cpp`.
+`src/ImageMetafile.h/.cpp`, `src/DrawMetafile.cpp`.
 
 ---
 
@@ -3353,11 +3359,14 @@ XML-saved files.
     stays in `Documents\ConCAD\library`), click Organize: it is not in
     the list. Open it with *Open...*, close and start the Organizer again:
     it is listed (remembered). Attach it again in ConCAD: listed as before.
-94. **Align anchor / Ctrl+drag / SVG** - drag a box round three texts of
-    different widths: Align Right lines them up with the rightmost. Click
-    the middle one (thick frame), Align Left: the others line up with
-    its left edge; Ctrl+Z. Click one text, then Ctrl+drag a box round two
-    others: all three selected (nothing moved). Select a component with
-    an SVG image: the image's lines and coloured fills turn the
-    selection colour; white stays white. Open a group (Edit Group),
+94. **Align anchor / Ctrl+drag / images** - drag a box round three texts
+    of different widths: Align Right lines them up with the rightmost.
+    Click the middle one (thick frame), Align Left: the others line up
+    with its left edge; Ctrl+Z. Click a text in the middle, Ctrl+click
+    two others: the first has the frame, Align Left lines up with it.
+    Click one text, then Ctrl+drag a box round two others: all three
+    selected (nothing moved), the first is the anchor. Select a
+    "Connection block" (Connectors) and a component with an SVG image:
+    lines and coloured fills turn the selection colour; white stays
+    white. Open a group (Edit Group),
     select two of its texts: Align is enabled.

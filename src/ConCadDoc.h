@@ -289,6 +289,9 @@ public:
 	// The selected object clicked last: the others are aligned to it.
 	// Only used while it is selected and 2 or more items are
 	void SetAlignAnchor(CDrawingObject *obj);
+	// Before adding to the selection (Ctrl+click / Ctrl+drag): without an
+	// anchor, the item selected first becomes it (or added, if none was)
+	void KeepFirstAsAnchor(CDrawingObject *added);
 	CDrawingObject* GetAlignAnchor() const;
 	void PaintAlignAnchor(CContext &dc);
 

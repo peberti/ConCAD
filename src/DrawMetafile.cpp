@@ -379,6 +379,11 @@ void CDrawMetaFile::Paint(CContext &dc, paint_options options)
 	{
 		static_cast<CImageSvg*> (pImage)->PaintVector(dc, sma, smb, m_pDesign->GetDetails(), options == draw_selected);
 	}
+	else if (pImage && pImage->GetType() == _T("METAFILE") && options == draw_selected)
+	{
+		// Selected: lines and fills in the selection colour
+		static_cast<CImageMetafile*> (pImage)->Paint(*dc.GetDC(), rect, rotmir, cSELECT);
+	}
 	else if (pImage)
 	{
 		pImage->Paint(*dc.GetDC(), rect, rotmir);

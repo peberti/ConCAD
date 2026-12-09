@@ -45,6 +45,9 @@ public:
 
 	// Draw this image on the screen
 	virtual void Paint(CDC &dc, CRect r, int rotmir);
+	// highlight != CLR_INVALID: the lines and (non-white) fills in that
+	// colour, for a selected image
+	void Paint(CDC &dc, CRect r, int rotmir, COLORREF highlight);
 
 	// Set the memory image data
 	virtual bool SetCompressedData(unsigned char *data, size_t size);
