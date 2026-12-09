@@ -2609,19 +2609,31 @@ void CConCadView::PlaceModuleCopy(CConCadDoc* pDoc, const std::shared_ptr<CModul
 			// Net labels and bus names are not resolved (the netlist uses
 			// them as typed): their {No} becomes the number now, so
 			// "Wire{No}" is the net Wire01, Wire02, ...
+			// (a net label is a CDrawLabel, a bus name a CDrawText)
 			for (selectIterator it = pDoc->GetSelectBegin(); it != pDoc->GetSelectEnd(); ++it)
 			{
-				if ((*it)->GetType() == xLabelEx2 || (*it)->GetType() == xBusNameEx)
+				CDrawLabel* pLabel = (*it)->GetType() == xLabelEx2 ? static_cast<CDrawLabel*>(*it) : NULL;
+				CDrawText* pBusName = (*it)->GetType() == xBusNameEx ? static_cast<CDrawText*>(*it) : NULL;
+				if (pLabel == NULL && pBusName == NULL)
 				{
-					CDrawText* pLabel = static_cast<CDrawText*>(*it);
-					CString value = pLabel->GetValue();
-					for (int pos; (pos = CString(value).MakeLower().Find(_T("{no}"))) >= 0;)
+					continue;
+				}
+				const CString old_value = pLabel != NULL ? pLabel->GetValue() : pBusName->GetValue();
+				CString value = old_value;
+				for (int pos; (pos = CString(value).MakeLower().Find(_T("{no}"))) >= 0;)
+				{
+					value = value.Left(pos) + no + value.Mid(pos + 4);
+				}
+				if (value != old_value)
+				{
+					// SetText also updates the size
+					if (pLabel != NULL)
 					{
-						value = value.Left(pos) + no + value.Mid(pos + 4);
+						pLabel->SetText(value);
 					}
-					if (value != pLabel->GetValue())
+					else
 					{
-						pLabel->SetText(value); // also its size
+						pBusName->SetText(value);
 					}
 				}
 			}

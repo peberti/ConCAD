@@ -2477,6 +2477,8 @@ Files: `src/MainFrm.h/.cpp` (`PreTranslateMessage`).
   `Wire02`, ... Unlike texts, such a label keeps that number if No is
   changed later in Tool Options. Nothing else counts up by itself: a
   label `Wire1` stays `Wire1` in every copy.
+  (Fixed in 0.1.757: placing a module with `{No}` that contains a net
+  label crashed - the label was read as a text object; `PlaceModuleCopy`.)
 - "Same module" is the library name ("<Type> - <Name>") it was placed
   from, kept on the placed module as `source="..."` on `<MODULEINFO>` -
   written only for modules that use {No}; older builds ignore it.
